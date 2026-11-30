@@ -121,6 +121,7 @@
   }
   function configureContact(config){
     const form=$('kit-contact-form'),button=$('contact-send'),status=$('contact-form-status'),mount=$('contact-turnstile'),reply=$('contact-reply');
+    form.addEventListener('submit',event=>event.preventDefault());
     const endpoint=safeURL(config?.endpoint),sitekey=text(config?.turnstile_site_key);
     if(!endpoint||!sitekey){status.textContent='El envío directo todavía no está habilitado. Podés escribirnos por correo.';return;}
     let token='',widget=null,busy=false;
