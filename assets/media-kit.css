@@ -66,3 +66,46 @@
   .kit-audience-row,.kit-format{break-inside:avoid}
   .kit-audience-fill{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+/* November media kit: platform-specific audience, downloadable reports and contact. */
+.kit-metric-note{color:var(--muted);font-size:11px;line-height:1.3;margin-top:4px}
+.kit-audience-grid{display:block}
+.kit-audience-platform{padding:16px 0 25px;border-bottom:1px solid var(--text)}
+.kit-audience-platform:last-child{border-bottom:0;padding-bottom:0}
+.kit-audience-heading{font:700 clamp(26px,3.8vw,48px)/1 var(--display);letter-spacing:-.04em}
+.kit-audience-columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:25px;margin-top:18px}
+.kit-audience-block{min-width:0}
+.kit-audience-block h4{font:700 22px/1.1 var(--display);margin:0 0 12px}
+.kit-interests{margin:0;padding-left:18px;font-size:15px;line-height:1.55}
+.kit-interests li{margin:3px 0}
+.kit-documents-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
+.kit-document{min-width:0;border-right:1px solid var(--text);padding:8px 22px 8px 0}
+.kit-document+.kit-document{border:0;padding:8px 0 8px 22px}
+.kit-document h3{font:700 clamp(23px,3vw,36px)/1.05 var(--display);letter-spacing:-.035em}
+.kit-document .button{margin-top:7px}
+.kit-contact-form{max-width:900px;margin-top:20px}
+.kit-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.kit-contact-form label{display:flex;flex-direction:column;gap:7px;font-weight:600;margin-bottom:14px;min-width:0}
+.kit-contact-form label>span{display:inline;color:var(--accent)}
+.kit-contact-form input,.kit-contact-form textarea{width:100%;min-width:0;color:var(--text);background:transparent;border:1px solid var(--text);border-radius:2px;padding:11px 12px;font:400 16px/1.4 var(--font)}
+.kit-contact-form textarea{resize:vertical;min-height:110px}
+.kit-contact-form input:focus,.kit-contact-form textarea:focus{outline:2px solid var(--accent);outline-offset:2px}
+.kit-contact-form input::placeholder,.kit-contact-form textarea::placeholder{color:var(--muted)}
+.kit-honeypot{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+.kit-contact-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:15px}
+#contact-turnstile{margin:12px 0;max-width:100%;overflow:hidden}
+.kit-contact-form .button:disabled{opacity:.55}
+@media(max-width:850px){.kit-audience-columns{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+  .kit-audience-columns,.kit-documents-grid,.kit-form-grid{grid-template-columns:1fr;gap:15px}
+  .kit-document,.kit-document+.kit-document{border:0;padding:0 0 15px}
+  .kit-document:first-child{border-bottom:1px solid var(--text)}
+  .kit-form-grid{gap:0}
+  .kit-contact-actions{align-items:flex-start;flex-direction:column}
+}
+@media print{
+  #kit-contact-form{display:none!important}
+  .kit-audience-columns{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .kit-document .button{display:none!important}
+  .kit-audience-block h4{font-size:16pt;break-after:avoid}
+  .kit-document,.kit-audience-block{break-inside:avoid}
+}
