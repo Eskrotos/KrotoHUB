@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="./assets/theme-refero.css?v=1">
   <link rel="stylesheet" href="./assets/theme-apple.css?v=1">
   <link rel="stylesheet" href="./assets/theme-miranda.css?v=1">
+  <link rel="stylesheet" href="./assets/player-fit.css?v=1">
   <script>
     (()=>{const requested=new URLSearchParams(location.search).get('theme');
     const theme=['miranda','apple','refero','classic'].includes(requested)?requested:'miranda';
@@ -20,14 +21,14 @@
   </script>
   <script>document.documentElement.classList.add('js','loading');window.setTimeout(()=>document.documentElement.classList.remove('loading','revealing'),3000);</script>
   <script defer src="./assets/api.js"></script>
-  <script defer src="./assets/site.js"></script>
+  <script defer src="./assets/site.js?v=2"></script>
   <script defer src="./assets/theme-refero.js?v=1"></script>
 </head>
 <body>
   <div id="welcome" role="status" aria-live="polite"><div class="welcome-content"><div class="welcome-title">ESKROTOS</div><div class="eyebrow">Bienvenido</div><div class="welcome-bar"></div><p class="muted small">Preparando el contenido…</p></div></div>
   <header class="topbar"><div class="shell topbar-inner">
     <a href="#inicio" class="wordmark" aria-label="Eskrotos, inicio">ESKROTOS</a>
-    <nav class="nav" aria-label="Navegación principal"><a href="#inicio">Inicio</a><a href="#clips">Clips</a><a href="#vods">VODs</a><a href="#videos">Redes</a><a href="#comunidad">Comunidad</a></nav>
+    <nav class="nav" aria-label="Navegación principal"><a href="#inicio">Inicio</a><a href="#clips">Clips</a><a href="#vods">VODs</a><a href="#videos">Redes</a><a href="#comunidad">Comunidad</a><a href="./media-kit.html">Media Kit</a></nav>
     <a class="button primary" href="https://kick.com/eskrotos" target="_blank" rel="noopener noreferrer">Ir a Kick ↗</a>
   </div></header>
   <main class="shell" id="inicio">
@@ -106,7 +107,7 @@
       </div>
     </section>
   </main>
-  <footer class="footer"><div class="shell footer-inner"><span>Eskrotos · Versión de desarrollo</span><span><a href="./diagnostico.html">Diagnóstico de API</a> · <a href="./embeds.html">Pruebas de embeds</a></span><nav class="theme-picker" aria-label="Comparar propuestas de diseño"><span class="theme-label">Diseño de prueba</span><a class="button" data-theme-link="miranda" href="?theme=miranda">Miranda / Diario</a><a class="button" data-theme-link="apple" href="?theme=apple">Apple</a><a class="button" data-theme-link="refero" href="?theme=refero">GSAP / Refero</a><a class="button" data-theme-link="classic" href="?theme=classic">Clásico</a><div class="font-preview-controls refero-only"><label class="button" for="font-preview">Probar TF2 Build local</label><input id="font-preview" type="file" accept=".ttf,.otf,.woff,.woff2" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"><span class="font-status" id="font-status" role="status">Comprobando disponibilidad de la fuente…</span></div></nav></div></footer>
+  <footer class="footer"><div class="shell footer-inner"><span>Eskrotos · Versión de desarrollo</span><span><a href="./media-kit.html">Media Kit</a> · <a href="./diagnostico.html">Diagnóstico de API</a> · <a href="./embeds.html">Pruebas de embeds</a></span><nav class="theme-picker" aria-label="Comparar propuestas de diseño"><span class="theme-label">Diseño de prueba</span><a class="button" data-theme-link="miranda" href="?theme=miranda">Miranda / Diario</a><a class="button" data-theme-link="apple" href="?theme=apple">Apple</a><a class="button" data-theme-link="refero" href="?theme=refero">GSAP / Refero</a><a class="button" data-theme-link="classic" href="?theme=classic">Clásico</a><div class="font-preview-controls refero-only"><label class="button" for="font-preview">Probar TF2 Build local</label><input id="font-preview" type="file" accept=".ttf,.otf,.woff,.woff2" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"><span class="font-status" id="font-status" role="status">Comprobando disponibilidad de la fuente…</span></div></nav></div></footer>
   <dialog id="player-dialog" aria-labelledby="player-title">
     <div class="dialog-head"><h2 id="player-title">Reproducción</h2><button id="player-close" class="icon-button" aria-label="Cerrar reproductor">×</button></div>
     <div class="video-mount" id="video-mount"></div>
