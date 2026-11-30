@@ -1,0 +1,26 @@
+{
+  "name": "eskrotos-contact",
+  "main": "contact-worker.js",
+  "compatibility_date": "2026-11-30",
+  "vars": {
+    "ALLOWED_ORIGINS": "https://thenestorhd.github.io"
+  },
+  "ratelimits": [
+    {
+      "name": "CONTACT_LIMITER",
+      "namespace_id": "260301",
+      "simple": {
+        "limit": 3,
+        "period": 60
+      }
+    },
+    {
+      "name": "GLOBAL_LIMITER",
+      "namespace_id": "260302",
+      "simple": {
+        "limit": 15,
+        "period": 60
+      }
+    }
+  ]
+}
