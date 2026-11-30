@@ -37,6 +37,7 @@
     return data.clips.filter(c=>{
       if(!c||typeof c.id!=='string'||seen.has(c.id))return false;
       seen.add(c.id);
+      if(c.privacy==='private'||c.privacy==='unlisted'||c.is_private===true)return false;
       return !!(https(c.video_url)||https(c.clip_url));
     }).slice(0,20);
   };
@@ -45,8 +46,8 @@
     if(!Array.isArray(data))throw Error('Listado de VODs inválido');
     const cutoff=Date.now()-7*86400000;
     return data.filter(v=>{
-      if(!v||v.is_live===true||v.is_live===1||v.is_live==='true'||Number(v.duration)<=0||!v.video||!https(v.source))return false;
-      if(v.video.is_private===true||v.video.is_private===1||v.video.is_pruned===true||v.video.is_pruned===1||v.video.deleted_at)return false;
+      if(!v||[true,1,'true','1'].includes(v.is_live)||!Number.isFinite(Number(v.duration))||Number(v.duration)<=0||!v.video||!https(v.source))return false;
+      if([true,1,'true','1'].includes(v.video.is_private)||[true,1,'true','1'].includes(v.video.is_pruned)||v.video.deleted_at)return false;
       const date=parseDate(v.created_at||v.start_time);
       return !date || date.getTime()>=cutoff;
     }).sort((a,b)=>(parseDate(b.created_at)?.getTime()||0)-(parseDate(a.created_at)?.getTime()||0));
@@ -136,7 +137,7 @@
     for(const url of available){const kind=mediaType(url);if(kind!=='file')add(url,kind==='hls'?'native':'file');}
     return result;
   }
-  function vodSources(vod){const url=https(vod?.source);return url?[{url,mode:'native'},{url,mode:'hlsjs'}]:[];}
+  function vodSources(vod){const url=https(vod?.source);return url?(mediaType(url)==='file'?[{url,mode:'file'}]:[{url,mode:'native'},{url,mode:'hlsjs'}]):[];}
   function shuffle(items){const copy=items.slice();for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];}return copy;}
   window.EskroData=Object.freeze({config,https,json,channel,clips,vods,rankings,rank,avatar,discord,discordIcon,parseDate,clipSources,vodSources,shuffle});
 })();
