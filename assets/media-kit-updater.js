@@ -168,7 +168,11 @@
     }
     const affinity=find('intereses afines'),market=find('intereses en el mercado');
     const endDemo=affinity?.page===demo.page?affinity.y:Infinity;
-    const dem=lines.filter(r=>r.page===demo.page&&r.y>demo.y&&r.y<endDemo);
+    // PDF.js can give the section heading and its "Últimos 28 días"
+    // caption slightly different baselines. Exclude the entire heading band,
+    // not just the heading's exact Y coordinate.
+    const windowLabel=r=>/^ultimos 28 dias\.?$/.test(normalize(r.text));
+    const dem=lines.filter(r=>r.page===demo.page&&r.y>demo.y&&r.y<endDemo-4&&!windowLabel(r));
     const g=find('genero',dem),a=find('edad',dem),c=find('ubicacion geografica',dem);
     requireValue(g&&a&&c&&g.x<a.x&&a.x<c.x,'No se reconocen las tres columnas demográficas.');
     const ageRows=dem.filter(r=>r.y>a.y+2&&r.x>=a.x-5&&r.x<c.x-5);
@@ -183,13 +187,21 @@
       }).filter(x=>x.label);
     }
     const age_groups=pairs(ageRows,true),countries=pairs(countriesRows,false),gender=[];
+    const knownGenders=['masculino','femenino','especificado por los usuarios','otro','no especificado'];
     for(let i=0;i<genderRows.length;i++){
       const r=genderRows[i],pct=parsePct(r.text);
       if(pct===null)continue;
       const names=[];
-      while(i+1<genderRows.length&&parsePct(genderRows[i+1].text)===null){names.push(genderRows[++i].text);}
+      let previous=r;
+      while(i+1<genderRows.length&&parsePct(genderRows[i+1].text)===null){
+        const next=genderRows[i+1];
+        // Labels may wrap into multiple lines, but they cannot extend into a
+        // distant section heading or a different horizontal column.
+        if(next.y-previous.y>Math.max(14,previous.h*2.2,next.h*2.2)||Math.abs(next.x-r.x)>30)break;
+        names.push(next.text);i++;previous=next;
+      }
       const label=names.join(' ').trim();
-      requireValue(['masculino','femenino','especificado por los usuarios','otro','no especificado'].includes(normalize(label)),'Género no reconocido: '+label);
+      requireValue(knownGenders.includes(normalize(label)),'Género no reconocido: '+label);
       gender.push({label,percentage:pct});
     }
     function validateRows(rows,label,min,full){
@@ -201,7 +213,7 @@
     function interests(section,stop){
       requireValue(section,'Falta un apartado de intereses.');
       const end=stop&&stop.page===section.page?stop.y:Infinity;
-      const pool=lines.filter(r=>r.page===section.page&&r.y>section.y&&r.y<end);
+      const pool=lines.filter(r=>r.page===section.page&&r.y>section.y&&r.y<end-4&&!windowLabel(r));
       const header=find('nivel de interes',pool);
       requireValue(header,'Falta la cabecera del gráfico de intereses.');
       const left=pool.filter(r=>r.y>header.y+2&&r.x>=section.x-3&&r.x<header.x-12&&r.x+r.w<header.x-6).sort((p,q)=>p.y-q.y);
@@ -381,7 +393,17 @@
   }
   function download(blob,name){const u=URL.createObjectURL(blob),a=el('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000);}
   function invalidate(){result=null;$('update-preview').hidden=true;$('update-confirm').checked=false;$('update-download').disabled=true;}
-  for(const id of ['kick-url','kick-file','youtube-file'])$(id).addEventListener('change',invalidate);
+  function syncKickInput(){
+    const hasFile=$('kick-file').files.length>0;
+    $('kick-url').disabled=hasFile;
+    $('kick-url-hint').textContent=hasFile
+      ?'Se utilizará el archivo seleccionado; el enlace se ignorará.'
+      :'El acceso directo puede estar bloqueado por CORS o por la protección de Kick.';
+  }
+  for(const id of ['kick-url','youtube-file'])$(id).addEventListener('change',invalidate);
+  $('kick-url').addEventListener('input',invalidate);
+  $('kick-file').addEventListener('change',()=>{invalidate();syncKickInput();});
+  syncKickInput();
   $('update-confirm').addEventListener('change',()=>{$('update-download').disabled=!result||!$('update-confirm').checked;});
   $('update-download').addEventListener('click',()=>{
     if(!result||!$('update-confirm').checked)return;
@@ -407,6 +429,6 @@
       const same=(kick&&kick.as_of===base.platforms.kick.as_of)||(youtube&&youtube.as_of===base.platforms.youtube.as_of);
       status(same?'Validación completada. Hay informes de la misma fecha que los publicados: esto sirve para probar el importador. Revisá los valores antes de exportar.':'Validación completada. Revisá las cifras antes de exportar.');
     }catch(e){status(e.message||'No se pudo procesar el informe.',true);}
-    finally{$('update-run').disabled=false;fields.forEach(f=>f.disabled=false);}
+    finally{$('update-run').disabled=false;fields.forEach(f=>f.disabled=false);syncKickInput();}
   });
 })();

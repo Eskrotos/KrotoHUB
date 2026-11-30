@@ -8,9 +8,9 @@
   <title>Actualizar Media Kit · KrotoHUB</title>
   <link rel="stylesheet" href="./assets/site.css">
   <link rel="stylesheet" href="./assets/theme-miranda.css?v=3">
-  <link rel="stylesheet" href="./assets/media-kit-updater.css?v=1">
+  <link rel="stylesheet" href="./assets/media-kit-updater.css?v=2">
   <script defer src="./assets/navigation.js?v=1"></script>
-  <script defer src="./assets/media-kit-updater.js?v=1"></script>
+  <script defer src="./assets/media-kit-updater.js?v=2"></script>
 </head>
 <body>
   <header class="topbar"><div class="shell topbar-inner">
@@ -37,7 +37,7 @@
           <p>Generá un nuevo Media Kit desde el panel de Kick. Probá el enlace oficial o importá el código fuente guardado.</p>
           <label for="kick-url">Enlace del Media Kit</label>
           <input id="kick-url" type="url" placeholder="https://kick.com/analytics/media-kits/…" autocomplete="off" spellcheck="false">
-          <p class="muted small">El acceso directo puede estar bloqueado por CORS o por la protección de Kick.</p>
+          <p class="muted small" id="kick-url-hint">El acceso directo puede estar bloqueado por CORS o por la protección de Kick.</p>
           <label for="kick-file">Archivo HTML o TXT (alternativa)</label>
           <input id="kick-file" type="file" accept=".html,.htm,.txt,text/html,text/plain">
           <p class="muted small">Abrí el informe oficial, presioná Ctrl+U y guardá el código fuente. Si seleccionás un archivo, se usará en lugar del enlace. No subas el HTML bruto al repositorio.</p>

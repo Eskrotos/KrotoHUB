@@ -27,3 +27,5 @@
 .updater-confirm{display:flex;align-items:flex-start;gap:8px;margin:20px 0 12px;max-width:75ch;font-size:15px}
 .updater-confirm input{accent-color:var(--accent);margin-top:3px}
 @media(max-width:750px){.updater-columns,.updater-preview{grid-template-columns:1fr;gap:16px}.updater-platform:first-child{border-right:0;border-bottom:1px solid var(--text);padding:0 0 20px}.updater-actions{align-items:flex-start;flex-direction:column}.updater-table table{font-size:12px}}
+
+.updater input[type=url]:disabled{opacity:.55;cursor:not-allowed;background:var(--surface)}
