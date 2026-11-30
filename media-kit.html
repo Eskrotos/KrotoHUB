@@ -7,9 +7,11 @@
   <meta name="description" content="Media Kit de Eskrotos: información para marcas, prensa y colaboraciones.">
   <title>Media Kit · Eskrotos</title>
   <link rel="stylesheet" href="./assets/site.css">
-  <link rel="stylesheet" href="./assets/theme-miranda.css?v=2">
+  <link rel="stylesheet" href="./assets/theme-miranda.css?v=3">
   <link rel="stylesheet" href="./assets/media-kit.css?v=4">
-  <script defer src="./assets/media-kit.js?v=6"></script>
+  <link rel="stylesheet" href="./assets/media-kit-print.css?v=1" media="print">
+  <script defer src="./assets/navigation.js?v=1"></script>
+  <script defer src="./assets/media-kit.js?v=7"></script>
 </head>
 <body>
   <header class="topbar"><div class="shell topbar-inner">
@@ -23,13 +25,13 @@
       <div class="paper-banner"><div class="paper-banner-word" aria-hidden="true">ESKROTOS</div></div>
       <div class="paper-deck"><strong>El paraíso fiscal</strong><span>Información para marcas y colaboradores</span></div>
     </div>
-    <section class="kit-intro" aria-labelledby="kit-title">
+    <section class="kit-intro" id="kit-presentation" aria-labelledby="kit-title">
       <div><p class="paper-section-label"><span class="edition-mark">01</span> Presentación</p><h1 id="kit-title">MEDIA KIT</h1><p class="kit-lead" id="kit-tagline">Streamer y creador de contenido</p><p id="kit-description">Directos, videos y comunidad.</p><p class="muted small" id="kit-updated" hidden></p></div>
-      <button id="kit-print" class="button kit-print" type="button">Imprimir / Guardar PDF</button>
+      <button id="kit-print" class="button kit-print" type="button" disabled>Imprimir / Guardar PDF</button>
     </section>
     <noscript><p class="state-message">Activá JavaScript para consultar las estadísticas del Media Kit.</p></noscript>
     <p id="kit-status" class="section-status" role="status" aria-live="polite">Cargando estadísticas…</p>
-    <section class="kit-section" aria-labelledby="kit-stats-title">
+    <section class="kit-section" id="kit-stats" aria-labelledby="kit-stats-title">
       <div class="kit-heading"><p class="paper-section-label"><span class="edition-mark">02</span> Alcance y rendimiento</p><h2 id="kit-stats-title">Las plataformas</h2></div>
       <div class="kit-platforms">
         <article class="kit-platform"><div class="kit-platform-head"><div><p class="kit-platform-label">Directos</p><h3>Kick</h3></div><a id="kit-kick-link" class="button" href="https://kick.com/eskrotos" target="_blank" rel="noopener noreferrer">Ver canal ↗</a></div><p id="kit-kick-period" class="muted small"></p><div class="kit-metrics" id="kit-kick-metrics"><p class="state-message">Cargando datos…</p></div><p class="kit-source" id="kit-kick-source" hidden></p></article>
@@ -40,11 +42,11 @@
     <section class="kit-section" id="kit-audience" hidden aria-labelledby="kit-audience-title"><div class="kit-heading"><p class="paper-section-label"><span class="edition-mark">03</span> Audiencia</p><h2 id="kit-audience-title">La comunidad</h2></div><p id="kit-audience-description" hidden></p><div id="kit-audience-groups" class="kit-audience-grid"></div></section>
     <section class="kit-section" id="kit-collaborations" hidden aria-labelledby="kit-collaborations-title"><div class="kit-heading"><p class="paper-section-label"><span class="edition-mark">04</span> Propuestas</p><h2 id="kit-collaborations-title">Colaboraciones</h2></div><p id="kit-collaboration-description" hidden></p><div id="kit-formats" class="kit-formats"></div></section>
     <section class="kit-section" id="kit-documents" aria-labelledby="kit-documents-title">
-      <div class="kit-heading"><p class="paper-section-label"><span class="edition-mark">05</span> Documentación</p><h2 id="kit-documents-title">Media Kits</h2></div>
+      <div class="kit-heading"><p class="paper-section-label"><span class="edition-mark">04</span> Documentación</p><h2 id="kit-documents-title">Media Kits</h2></div>
       <div class="kit-documents-grid" id="kit-documents-list"><p class="state-message">Comprobando documentos disponibles…</p></div>
     </section>
     <section class="kit-section" id="kit-contact" aria-labelledby="kit-contact-title">
-      <div class="kit-heading"><p class="paper-section-label"><span class="edition-mark">06</span> Contacto</p><h2 id="kit-contact-title">Hablemos.</h2></div>
+      <div class="kit-heading"><p class="paper-section-label"><span class="edition-mark">05</span> Contacto</p><h2 id="kit-contact-title">Hablemos.</h2></div>
       <p id="kit-contact-description">Para propuestas de colaboración, prensa y patrocinios.</p>
       <form id="kit-contact-form" class="kit-contact-form" method="post">
         <div class="kit-form-grid">

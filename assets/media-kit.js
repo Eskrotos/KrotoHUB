@@ -269,6 +269,14 @@
       }
     });
   }
+  function renumberSections(){
+    const sections=document.querySelectorAll('.kit > section:not([hidden])');
+    let n=0;
+    for(const section of sections){
+      const mark=section.querySelector('.edition-mark');
+      if(mark)mark.textContent=String(++n).padStart(2,'0');
+    }
+  }
   $('kit-print').addEventListener('click',()=>window.print());
   async function load(){
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
@@ -281,6 +289,7 @@
       const updated=date(data.updated_at);optional('kit-updated',updated?'Actualizado: '+updated:'');
       renderPlatform('kick',data.platforms?.kick);renderPlatform('youtube',data.platforms?.youtube);
       renderAudience(data);renderCollaborations(data.collaborations);renderContact(data.contact);
+      renumberSections();$('kit-print').disabled=false;
       $('kit-status').textContent='';
     }catch{
       $('kit-status').textContent='No se pudo cargar el archivo de estadísticas.';
