@@ -9,6 +9,7 @@
   const socials={youtube:C.youtube,tiktok:C.tiktok,x:C.x};
   let channelData=null,liveState='unknown',stageKey='',modalActive=false;
   let rankingData=null,selectedPeriod='gifts',rankSignature='',clipSignature='',vodSignature='',discordGeneration=0;
+  let clipOrder=[];
   function status(id,message='',error=false){
     const el=$(id);if(!el)return;
     el.textContent=message;el.dataset.error=String(error);
@@ -80,7 +81,7 @@
     }
     if(liveState==='offline'){
       const img=image(banner,'Banner de Eskrotos cuando no está en directo',false);
-      if(img){stage.append(img);img.addEventListener('error',()=>stage.append(placeholder('Eskro está offline','Disfrutá de sus clips y emisiones anteriores.')),{once:true});}
+      if(img){stage.append(img);img.addEventListener('error',()=>{if(stageKey===key)stage.append(placeholder('Eskro está offline','Disfrutá de sus clips y emisiones anteriores.'));},{once:true});}
       else stage.append(placeholder('Eskro está offline','Disfrutá de sus clips y emisiones anteriores.'));
       return;
     }
@@ -119,16 +120,19 @@
     body.append(name,detail);b.append(thumb,body);b.addEventListener('click',onClick);return b;
   }
   function renderClips(items){
-    const signature=items.map(x=>x.id).sort().join('|');
-    if(signature&&signature===clipSignature)return;clipSignature=signature;
-    const list=$('clips-list');list.replaceChildren();
-    if(!items.length){message(list,'No hay clips disponibles por el momento.');updateCarousel();return;}
-    for(const clip of D.shuffle(items)){
+    const byId=new Map(items.map(x=>[x.id,x]));
+    const signature=JSON.stringify(items.map(x=>[x.id,x.title,x.thumbnail_url,x.video_url,x.clip_url,x.views,x.duration,x.creator?.username]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));
+    if(signature===clipSignature)return;clipSignature=signature;
+    const list=$('clips-list'),scroll=list.scrollLeft;list.replaceChildren();
+    if(!items.length){clipOrder=[];message(list,'No hay clips disponibles por el momento.');updateCarousel();return;}
+    const remaining=clipOrder.filter(id=>byId.has(id)),known=new Set(remaining);
+    clipOrder=[...remaining,...D.shuffle(items.filter(x=>!known.has(x.id))).map(x=>x.id)];
+    for(const id of clipOrder){const clip=byId.get(id);
       const title=typeof clip.title==='string'&&clip.title?clip.title:'Clip de Eskrotos',views=count(clip.views),creator=typeof clip.creator?.username==='string'?clip.creator.username:null;
       const link=C.channelURL+'?clip='+encodeURIComponent(clip.id);
       list.append(mediaCard({title,thumbnail:clip.thumbnail_url,meta:[creator?'Por '+creator:null,views!==null?views+' vistas':null].filter(Boolean).join(' · '),time:duration(clip.duration),onClick:()=>openMedia(title,D.clipSources(clip),link)}));
     }
-    list.scrollLeft=0;updateCarousel();
+    list.scrollLeft=scroll;updateCarousel();
   }
   function updateCarousel(){
     const list=$('clips-list'),max=Math.max(0,list.scrollWidth-list.clientWidth);
