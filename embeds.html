@@ -51,7 +51,8 @@
 const $=id=>document.getElementById(id), BASE='https://kick.com/api/v2', SLUG='eskrotos', DISCORD='https://discord.com/api/guilds/1290842719702351922/widget.json';
 const state={version:1,origin:location.origin,started_at:new Date().toISOString(),tests:{}};
 const scripts=new Map();
-let nextCursor=null,clipBusy=false,clipsSeen=new Set(),hls=null,mediaSeq=0;
+let nextCursor=null,clipBusy=false,clipsSeen=new Set();
+const hlsPlayers=new Map();
 $('origin').textContent=location.origin;
 function update(id,fields){state.tests[id]={...(state.tests[id]||{}),...fields};$('report').textContent=JSON.stringify(state,null,2);}
 function status(id,msg,cls=''){const el=$(id+'-status');el.textContent=msg;el.className='status '+cls;}
@@ -107,10 +108,8 @@ function addMediaCard(list,title,img,detail,callback){
  const b=document.createElement('button');b.className='media-item';b.type='button';const safe=https(img);if(safe){const i=document.createElement('img');i.src=safe;i.alt='';i.loading='lazy';i.onerror=()=>i.remove();b.append(i);}
  const t=document.createElement('strong');t.textContent=title;const d=document.createElement('small');d.textContent=detail;b.append(t,d);b.addEventListener('click',()=>{for(const e of list.children)e.classList.remove('selected');b.classList.add('selected');callback();});list.append(b);
 }
-function stopMedia(id){const v=$(id+'-mount').querySelector('video');if(v){v.pause();v.removeAttribute('src');v.load();}$(id+'-mount').replaceChildren();}
+function stopMedia(id){const engine=hlsPlayers.get(id);if(engine){engine.destroy();hlsPlayers.delete(id);}const v=$(id+'-mount').querySelector('video');if(v){v.pause();v.removeAttribute('src');v.load();}$(id+'-mount').replaceChildren();}
 function player(id,src,title,link,forceHLS=false){
- const seq=++mediaSeq;
- if(id==='vods'&&hls){hls.destroy();hls=null;}
  stopMedia(id);const mount=$(id+'-mount');const safe=https(src);const name=document.createElement('p');name.textContent=title;mount.append(name);
  if(link){const a=document.createElement('a');a.href=link;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Abrir en Kick';mount.append(a);}
  if(!safe){status(id,'No se encontró una URL de reproducción HTTPS.','warn');update(id,{media:{title,outcome:'missing_url'}});return;}
@@ -125,10 +124,10 @@ function player(id,src,title,link,forceHLS=false){
  if(!isHLS||v.canPlayType('application/vnd.apple.mpegurl')){v.src=safe;return;}
  status(id,'Cargando HLS.js para este VOD…');
  loadScript('https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js').then(()=>{
-  if(seq!==mediaSeq||!mount.contains(v))return;
+  if(!mount.contains(v))return;
   if(!window.Hls?.isSupported()){save({outcome:'hls_unsupported'});status(id,'El navegador no admite esta reproducción HLS.','warn');return;}
-  hls=new window.Hls();hls.on(window.Hls.Events.ERROR,(_,data)=>{if(data.fatal){save({outcome:'hls_error',hls_error_type:data.type,hls_error_details:data.details});status(id,'Error HLS: '+data.details,'fail');hls?.destroy();hls=null;}});hls.loadSource(safe);hls.attachMedia(v);
- }).catch(e=>{save({outcome:'hls_script_error',error:String(e)});status(id,'No se pudo cargar el reproductor HLS.','fail');});
+  const engine=new window.Hls();hlsPlayers.set(id,engine);engine.on(window.Hls.Events.ERROR,(_,data)=>{if(data.fatal&&mount.contains(v)){save({outcome:'hls_error',hls_error_type:data.type,hls_error_details:data.details});status(id,'Error HLS: '+data.details,'fail');engine.destroy();hlsPlayers.delete(id);}});engine.loadSource(safe);engine.attachMedia(v);
+ }).catch(e=>{if(!mount.contains(v))return;save({outcome:'hls_script_error',error:String(e)});status(id,'No se pudo cargar el reproductor HLS.','fail');});
 }
 async function loadClips(next=false){
  if(clipBusy)return;clipBusy=true;$('clips-load').disabled=true;$('clips-next').disabled=true;const id='clips';const cursor=next?nextCursor:null;
@@ -158,7 +157,7 @@ async function loadVods(){
   update(id,{api:meta,received:items.length,eligible:available.length,sample_keys:items[0]?Object.keys(items[0]):[],video_keys:items[0]?.video?Object.keys(items[0].video):[]});
   status(id,apiMessage(meta)+' · '+available.length+' emisiones elegibles',meta.outcome==='json_ok'?'ok':'fail');
   if(meta.outcome!=='json_ok')return;
-  const list=$('vods-list');list.replaceChildren();
+  const list=$('vods-list');stopMedia(id);list.replaceChildren();
   for(const v of available){const title=v.session_title||'Emisión anterior';const uuid=v.video?.uuid;const link=typeof uuid==='string'?'https://kick.com/eskrotos/videos/'+encodeURIComponent(uuid):null;addMediaCard(list,title,v.thumbnail?.src,v.created_at||'',()=>player(id,v.source,title,link,true));}
  }finally{btn.disabled=false;}
 }
