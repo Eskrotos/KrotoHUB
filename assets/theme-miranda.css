@@ -15,7 +15,7 @@
 .theme-miranda a:focus-visible,.theme-miranda button:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .theme-miranda a:hover{color:var(--accent)}
 .theme-miranda .muted{color:var(--muted)}
-.theme-miranda .topbar{position:static;background:var(--bg);border-bottom:1px solid var(--text)}
+.theme-miranda .topbar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--text)}
 .theme-miranda .topbar-inner{min-height:64px;gap:18px}
 .theme-miranda .wordmark{color:var(--text);font:700 25px/.9 var(--display);letter-spacing:-.065em}
 .theme-miranda .nav{font-size:16px;gap:clamp(12px,2.4vw,34px);color:var(--text)}
@@ -182,3 +182,14 @@
   .theme-miranda .paper-edition span:nth-child(2){display:none}
 }
 @media(prefers-reduced-motion:reduce){.theme-miranda *, .theme-miranda *::before,.theme-miranda *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Persistent editorial navigation, including compact/mobile layouts. */
+html.theme-miranda{scroll-padding-top:var(--header-offset,84px)}
+.theme-miranda .topbar .nav a{white-space:nowrap}
+@media(max-width:650px){
+  html.theme-miranda{scroll-padding-top:var(--header-offset,130px)}
+  .theme-miranda .topbar-inner{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px}
+  .theme-miranda .topbar-inner>.wordmark{grid-column:1;grid-row:1;justify-self:start}
+  .theme-miranda .topbar-inner>.button{grid-column:2;grid-row:1;justify-self:end;margin-left:0}
+  .theme-miranda .topbar-inner>.nav{grid-column:1/-1;grid-row:2;width:100%;justify-content:center;gap:6px 14px;padding:3px 0 0;border-top:1px solid var(--text)}
+}

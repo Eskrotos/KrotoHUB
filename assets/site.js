@@ -5,6 +5,9 @@
   const C=D.config,$=id=>document.getElementById(id),create=tag=>document.createElement(tag);
   const num=new Intl.NumberFormat('es-UY');
   const dates=new Intl.DateTimeFormat('es-UY',{dateStyle:'medium'});
+  // No explicit timeZone: Intl uses the visitor's browser/device time zone.
+  const emissionDates=new Intl.DateTimeFormat('es-UY',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const emissionTimes=new Intl.DateTimeFormat('es-UY',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   const periods=['gifts','gifts_month','gifts_week'];
   const socials={youtube:C.youtube,tiktok:C.tiktok,x:C.x};
   let channelData=null,liveState='unknown',stageKey='',modalActive=false;
@@ -40,6 +43,25 @@
     return h?h+':'+String(m).padStart(2,'0')+':'+r:m+':'+r;
   }
   function date(value){const d=D.parseDate(value);return d?dates.format(d):'';}
+  function clipCredit(creator){
+    const name=typeof creator==='string'?creator.trim():'';
+    return name?'Clip hecho por '+name:'Clip de la comunidad';
+  }
+  function vodCredit(vod){
+    const candidates=[vod.start_time,vod.created_at];
+    for(const value of candidates){
+      if(typeof value!=='string'||!/[T ]\d{2}:\d{2}/.test(value))continue;
+      const d=D.parseDate(value);
+      if(d)return 'Directo emitido el '+emissionDates.format(d)+' a las '+emissionTimes.format(d)+' (hora local)';
+    }
+    for(const value of candidates){
+      if(typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)){
+        const d=D.parseDate(value);
+        if(d)return 'Directo emitido el '+value.split('-').reverse().join('/')+' (hora no disponible)';
+      }
+    }
+    return 'Directo de Eskrotos · Fecha no disponible';
+  }
   function category(item){const cats=Array.isArray(item?.categories)?item.categories:[];return cats.map(c=>typeof c?.name==='string'?c.name:'').filter(Boolean).slice(0,2).join(' · ');}
   function handle(value,fallback){
     if(typeof value!=='string')return fallback;
@@ -130,7 +152,7 @@
     for(const id of clipOrder){const clip=byId.get(id);
       const title=typeof clip.title==='string'&&clip.title?clip.title:'Clip de Eskrotos',views=count(clip.views),creator=typeof clip.creator?.username==='string'?clip.creator.username:null;
       const link=C.channelURL+'?clip='+encodeURIComponent(clip.id);
-      list.append(mediaCard({title,thumbnail:clip.thumbnail_url,meta:[creator?'Por '+creator:null,views!==null?views+' vistas':null].filter(Boolean).join(' · '),time:duration(clip.duration),onClick:()=>openMedia(title,D.clipSources(clip),link)}));
+      list.append(mediaCard({title,thumbnail:clip.thumbnail_url,meta:[creator?'Por '+creator:null,views!==null?views+' vistas':null].filter(Boolean).join(' · '),time:duration(clip.duration),onClick:()=>openMedia(title,D.clipSources(clip),link,clipCredit(creator))}));
     }
     list.scrollLeft=scroll;updateCarousel();
   }
@@ -146,7 +168,7 @@
   $('clips-list').addEventListener('scroll',updateCarousel,{passive:true});window.addEventListener('resize',updateCarousel,{passive:true});updateCarousel();
   function renderVods(items){
     // Include source changes so an expired stream URL can be replaced on refresh.
-    const signature=JSON.stringify(items.map(v=>[v.id,v.source,v.video?.uuid,v.session_title,v.video?.views,v.views]));
+    const signature=JSON.stringify(items.map(v=>[v.id,v.source,v.video?.uuid,v.session_title,v.video?.views,v.views,v.start_time,v.created_at]));
     if(signature===vodSignature)return;vodSignature=signature;
     const list=$('vods-list');list.replaceChildren();
     if(!items.length){message(list,'No hay emisiones anteriores disponibles.');return;}
@@ -155,7 +177,7 @@
       const link=typeof uuid==='string'&&uuid?C.channelURL+'/videos/'+encodeURIComponent(uuid):C.channelURL+'/videos';
       const views=count(vod.video?.views??vod.views);
       const meta=[date(vod.created_at||vod.start_time),category(vod),views!==null?views+' vistas':null].filter(Boolean).join(' · ');
-      list.append(mediaCard({title,thumbnail:vod.thumbnail?.src||vod.video?.thumb,meta,onClick:()=>openMedia(title,D.vodSources(vod),link)}));
+      list.append(mediaCard({title,thumbnail:vod.thumbnail?.src||vod.video?.thumb,meta,onClick:()=>openMedia(title,D.vodSources(vod),link,vodCredit(vod))}));
     }
   }
   function renderRank(){
@@ -287,7 +309,7 @@
     const yt=$('youtube-mount').querySelector('iframe');
     if(yt?.contentWindow){try{yt.contentWindow.postMessage(JSON.stringify({event:'command',func:'pauseVideo',args:[]}), 'https://www.youtube.com');}catch{}}
   }
-  function openMedia(title,sources,link){
+  function openMedia(title,sources,link,credit='Video de Eskrotos'){
     focused=document.activeElement;modalActive=true;mediaRatio=16/9;renderLiveStage();pauseOtherEmbeds();
     $('player-title').textContent=title;$('player-link').href=D.https(link)||C.channelURL;
     if(!dialog.open){if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');}
@@ -315,10 +337,10 @@
       const updateAspect=()=>{if(!active()||!v.videoWidth||!v.videoHeight)return;mediaRatio=v.videoWidth/v.videoHeight;queueFit();};
       v.addEventListener('loadedmetadata',updateAspect);v.addEventListener('resize',updateAspect);
       v.addEventListener('canplay',()=>{if(!active())return;clearTimeout(mediaTimer);play();});
-      v.addEventListener('playing',()=>{if(!active())return;clearTimeout(mediaTimer);playerStatus(v.muted?'Reproduciendo sin sonido. Podés activarlo.':'Reproduciendo');});
-      v.addEventListener('volumechange',()=>{if(active()&&!v.paused)playerStatus(v.muted?'Reproduciendo sin sonido.':'Reproduciendo');});
+      v.addEventListener('playing',()=>{if(!active())return;clearTimeout(mediaTimer);playerStatus(credit+(v.muted?' · Sin sonido':''));});
+      v.addEventListener('volumechange',()=>{if(active()&&!v.paused)playerStatus(credit+(v.muted?' · Sin sonido':''));});
       v.addEventListener('error',fail);
-      v.addEventListener('ended',()=>{if(active())playerStatus('Reproducción finalizada.');});
+      v.addEventListener('ended',()=>{if(active())playerStatus(credit+' · Finalizado');});
       mediaTimer=setTimeout(fail,22000);
       if(source.mode==='file'||source.mode==='native'){
         if(source.mode==='native'&&!v.canPlayType('application/vnd.apple.mpegurl')){fail();return;}
