@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es-UY" class="theme-miranda">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#e2dedb">
+  <meta name="description" content="Noticias y anuncios oficiales de la comunidad de Eskrotos.">
+  <title>Noticias · Eskrotos</title>
+  <link rel="stylesheet" href="./assets/site.css">
+  <link rel="stylesheet" href="./assets/theme-miranda.css?v=3">
+  <link rel="stylesheet" href="./assets/news.css?v=1">
+  <script defer src="./assets/navigation.js?v=1"></script>
+  <script defer src="./assets/news.js?v=1"></script>
+</head>
+<body>
+  <header class="topbar"><div class="shell topbar-inner">
+    <a class="wordmark" href="./" aria-label="Inicio de Eskrotos">ESKROTOS</a>
+    <nav class="nav" aria-label="Navegación principal"><a href="./">Inicio</a><a href="./#clips">Clips</a><a href="./#vods">VODs</a><a href="./#videos">Redes</a><a href="./#comunidad">Comunidad</a><a href="./news.html" aria-current="page">Noticias</a><a href="./media-kit.html">Media Kit</a></nav>
+    <a class="button primary" href="https://kick.com/eskrotos" target="_blank" rel="noopener noreferrer">Ir a Kick ↗</a>
+  </div></header>
+  <main class="shell news-page">
+    <div class="paper-masthead">
+      <div class="paper-edition"><span>Edición digital</span><span>Comunicados · Novedades</span><span>Noticias</span></div>
+      <div class="paper-banner"><div class="paper-banner-word" aria-hidden="true">ESKROTOS</div></div>
+      <div class="paper-deck"><strong>El paraíso fiscal</strong><span>El diario de la comunidad de Eskro.</span></div>
+    </div>
+    <section class="news-intro" aria-labelledby="news-title">
+      <div><p class="paper-section-label"><span class="edition-mark">01</span> Actualidad</p><h1 id="news-title">NOTICIAS</h1><p>Los anuncios de nuestra comunidad, directamente desde Discord.</p></div>
+      <div class="news-tools"><button class="button" id="news-refresh" type="button">Actualizar ↻</button><p class="muted small" id="news-updated" hidden></p></div>
+    </section>
+    <noscript><p class="state-message">Activá JavaScript para consultar los anuncios.</p></noscript>
+    <p id="news-status" class="state-message" role="status" aria-live="polite">Consultando las novedades…</p>
+    <section id="news-featured-section" class="news-section" hidden aria-labelledby="news-featured-title">
+      <div class="news-section-heading"><p class="paper-section-label">En primera plana</p><h2 id="news-featured-title">Destacadas</h2><p class="muted small">Anuncios fijados en Discord.</p></div>
+      <div class="news-grid" id="news-featured"></div>
+    </section>
+    <section id="news-recent-section" class="news-section" hidden aria-labelledby="news-recent-title">
+      <div class="news-section-heading"><p class="paper-section-label">Hemeroteca</p><h2 id="news-recent-title">Últimas noticias</h2></div>
+      <div class="news-grid" id="news-recent"></div>
+      <p id="news-count" class="muted small"></p>
+      <button id="news-more" class="button" type="button" hidden>Ver más noticias ↓</button>
+    </section>
+  </main>
+  <footer class="footer"><div class="shell footer-inner"><span>Eskrotos · Noticias</span><span><a href="./">Volver al diario ↗</a> · <a href="./media-kit.html">Media Kit</a></span></div></footer>
+</body>
+</html>

@@ -1,3 +1,4 @@
+import { handleNews } from './news-worker.js';
 // Optional contact backend. Deploy this module as a Cloudflare Worker.
 // The webhook and Turnstile secret must be Worker secrets, never repository values.
 const MAX_BYTES = 12_000;
@@ -70,7 +71,8 @@ async function requestWithTimeout(url, options, ms=8000) {
   finally { clearTimeout(timer); }
 }
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
+    if (new URL(request.url).pathname === '/news') return handleNews(request, env, ctx);
     const origin = request.headers.get('Origin') || '';
     const allow = new Set(clean(env.ALLOWED_ORIGINS).split(',').map(v=>v.trim()).filter(Boolean));
     if (!allow.has(origin)) return error(403, null);

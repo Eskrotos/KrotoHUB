@@ -31,3 +31,27 @@ El formulario es el único método de contacto mostrado en la web. Los visitante
 No incluir información personal en logs ni compartir los secretos. Restringir el acceso al canal y establecer una política de retención. Los PDF oficiales se conservan intactos y pueden contener datos de contacto propios de la plataforma.
 
 Documentación: https://developers.cloudflare.com/workers/ci-cd/builds/ y https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/ .
+
+
+## Noticias de Discord (opcional, desactivado hasta configurar)
+
+KrotoHUB tiene una página `news.html` y una ruta GET `/news` independiente de `/contact`. No cambiar los secretos ni la configuración del formulario.
+
+1. Crear una aplicación/bot independiente en https://discord.com/developers/applications . En Bot activar **Message Content Intent**. No hace falta ejecutar un bot de Gateway ni mantener una PC encendida.
+2. Instalar el bot en el servidor de Eskrotos usando el scope bot. No otorgar permisos de administrador, enviar mensajes, administrar mensajes ni otros permisos. En los overrides del canal autorizado conceder exclusivamente View Channel y Read Message History. Revisar los permisos efectivos en el resto del servidor (también los heredados de @everyone) y limitar el bot al canal destinado a publicación web.
+3. Confirmar explícitamente que **todo el historial del canal seleccionado puede hacerse público en Internet**, incluidos adjuntos, y que sólo personas autorizadas publican. No seleccionar un canal interno o comercial.
+4. En el Worker existente (Settings → Variables and Secrets), agregar **NEWS_BOT_TOKEN** como Secret, con el token del bot. Nunca compartir el token ni pegarlo en el repositorio. Agregar como Text: **NEWS_GUILD_ID** (ID del servidor), **NEWS_CHANNEL_ID** (ID del canal de anuncios). Discord Developer Mode permite copiar ambos IDs. Al final agregar **NEWS_ENABLED** = true y aplicar el despliegue. La ruta usa ALLOWED_ORIGINS de producción (o NEWS_ALLOWED_ORIGINS si se configura explícitamente). Wrangler conserva variables del dashboard mediante keep_vars.
+5. Verificar que los bindings incluyan NEWS_REFRESH_LIMITER y abrir la pestaña Noticias de KrotoHUB. En Network comprobar GET /news. Si falla, copiar solamente el JSON de respuesta y su código HTTP. No compartir credenciales.
+6. Publicar un anuncio de prueba en Discord, confirmar el titular, los enlaces, timestamps y adjuntos, fijarlo/desfijarlo, editarlo y borrarlo. Verificar el cambio tras la siguiente renovación. Probar también el formulario de contacto para confirmar que no sufrió regresiones.
+
+### Cómo redactar anuncios
+
+Primera línea no vacía = título. El resto = cuerpo. No hace falta anteponer un encabezado Markdown, aunque se admite. Las menciones de usuarios, roles, canales, @everyone, @here y @Plebe desaparecen de la edición web. No se eliminan del mensaje original de Discord. Se admiten enlaces HTTP(S) y enlaces Markdown con etiqueta, timestamps Discord en segundos (t, T, d, D, f, F, s, S y R), negrita, cursiva, subrayado, tachado, listas, citas, código y spoilers dentro de un subconjunto conservador de Markdown. Las fechas se convierten a la zona horaria del navegador, sin solicitar ubicación.
+
+Imágenes raster y videos MP4/WebM adjuntos se presentan como material visual; otros archivos conservan enlaces. Los videos se cargan bajo demanda. Los adjuntos marcados como spoiler no se muestran automáticamente. No se inyecta HTML ni se incrustan sitios arbitrarios. Los enlaces de Discord a adjuntos pueden vencer; las consultas periódicas recuperan los enlaces actuales.
+
+### Límites y seguridad
+
+Se publica el último conjunto de hasta 100 mensajes y hasta 50 fijados, con deduplicación y orden cronológico. No es un archivo histórico completo. El caché interno dura 60 s y el navegador consulta cada minuto cuando la pestaña está visible; la caché y el rate limiter de Cloudflare son por ubicación y aproximados, no globales. No se almacenan mensajes en GitHub ni se envía al cliente la respuesta cruda de Discord. Ante fallo de actualización, el frontend oculta los datos previos. Cambiar NEWS_ENABLED a false o retirar el token deshabilita las consultas. La información que ya se publicó podría haber sido copiada por visitantes: revisar el canal antes de activar.
+
+Referencias: https://docs.discord.com/developers/resources/message y https://docs.discord.com/developers/reference .
