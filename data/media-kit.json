@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": null,
+  "updated_at": "2026-11-30",
   "creator": {
     "name": "Eskrotos",
     "tagline": "Streamer y creador de contenido",
@@ -9,7 +9,7 @@
   "platforms": {
     "kick": {
       "url": "https://kick.com/eskrotos",
-      "source": "Kick · Panel del creador",
+      "source": "Kick · Media Kit de la plataforma",
       "period": {
         "from": null,
         "to": null
@@ -22,40 +22,167 @@
         "live_views": null,
         "hours_streamed": null,
         "hours_watched": null,
-        "active_subscriptions": null
-      }
+        "active_subscriptions": null,
+        "followers_gained": null,
+        "subscriber_growth": null,
+        "chat_rate": null,
+        "streams_per_week": null,
+        "primary_age_bracket": null
+      },
+      "as_of": null
     },
     "youtube": {
       "url": "https://www.youtube.com/@Eskrotos_0",
-      "source": "YouTube Studio",
+      "source": "Media Kit oficial de YouTube Studio · 30 de noviembre de 2026",
       "period": {
         "from": null,
-        "to": null
+        "to": null,
+        "label": "Últimos 28 días (suscriptores y videos publicados: histórico)"
       },
       "metrics": {
-        "subscribers": null,
+        "subscribers": 5900,
         "total_views": null,
-        "period_views": null,
+        "period_views": 106600,
         "average_views_per_video": null,
-        "unique_viewers": null,
-        "watch_hours": null,
+        "unique_viewers": 17400,
+        "watch_hours": 5200,
         "impressions": null,
-        "click_through_rate": null
+        "click_through_rate": null,
+        "published_videos": 738,
+        "average_view_duration": "5:15",
+        "average_percent_viewed": 26,
+        "returning_viewers_percent": 54.9
+      },
+      "as_of": "2026-11-30",
+      "metric_display": {
+        "subscribers": "5,9 mil",
+        "period_views": "106,6 mil",
+        "unique_viewers": "17,4 mil",
+        "watch_hours": "5,2 mil h"
+      },
+      "metric_notes": {
+        "subscribers": "Histórico · cifra redondeada",
+        "published_videos": "Histórico",
+        "period_views": "Cifra redondeada",
+        "unique_viewers": "Cifra redondeada",
+        "watch_hours": "Cifra redondeada"
+      },
+      "audience": {
+        "description": "Datos demográficos del Media Kit de YouTube Studio · últimos 28 días.",
+        "countries": [
+          {
+            "label": "Argentina",
+            "percentage": 30
+          },
+          {
+            "label": "México",
+            "percentage": 15.5
+          },
+          {
+            "label": "Chile",
+            "percentage": 11.4
+          },
+          {
+            "label": "Perú",
+            "percentage": 9.9
+          },
+          {
+            "label": "Colombia",
+            "percentage": 4.5
+          }
+        ],
+        "age_groups": [
+          {
+            "label": "13–17",
+            "percentage": 7.6
+          },
+          {
+            "label": "18–24",
+            "percentage": 24.8
+          },
+          {
+            "label": "25–34",
+            "percentage": 44.3
+          },
+          {
+            "label": "35–44",
+            "percentage": 15.7
+          },
+          {
+            "label": "45–54",
+            "percentage": 6.9
+          },
+          {
+            "label": "55–64",
+            "percentage": 0.1
+          },
+          {
+            "label": "65+",
+            "percentage": 0.5
+          }
+        ],
+        "gender": [
+          {
+            "label": "Masculino",
+            "percentage": 89
+          },
+          {
+            "label": "Femenino",
+            "percentage": 10.9
+          },
+          {
+            "label": "Especificado por los usuarios",
+            "percentage": 0.1
+          }
+        ],
+        "affinity_interests": [
+          "Jugadores ocasionales y sociales",
+          "Jugadores expertos",
+          "Fans de videojuegos nuevos y próximos lanzamientos",
+          "Gamers de ordenadores",
+          "Gamers de consolas"
+        ],
+        "market_interests": [
+          "Videoconsolas",
+          "Productos de limpieza del hogar",
+          "Suministros domésticos",
+          "Software de edición y producción de vídeo",
+          "Administración de redes"
+        ]
       }
     }
   },
   "audience": {
     "description": null,
     "countries": [],
-    "age_groups": []
+    "age_groups": [],
+    "gender": []
   },
   "collaborations": {
     "description": null,
     "formats": []
   },
   "contact": {
-    "email": null,
+    "email": "eskrowh@hotmail.com",
     "website": null,
-    "description": null
+    "description": "Para propuestas de colaboración, prensa y patrocinios.",
+    "form": {
+      "endpoint": null,
+      "turnstile_site_key": null
+    }
+  },
+  "documents": {
+    "kick": {
+      "path": "downloads/kick-media-kit.pdf",
+      "as_of": null,
+      "label": "Media Kit de Kick · reproducción de los datos de la plataforma",
+      "description": "PDF elaborado a partir de una instantánea oficial de Kick, no emitido por Kick."
+    },
+    "youtube": {
+      "path": "downloads/youtube-media-kit.pdf",
+      "as_of": "2026-11-30",
+      "label": "Media Kit oficial de YouTube",
+      "description": "PDF original de YouTube Studio."
+    }
   }
 }
