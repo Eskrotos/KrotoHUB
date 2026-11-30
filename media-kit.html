@@ -7,9 +7,9 @@
   <meta name="description" content="Media Kit de Eskrotos: información para marcas, prensa y colaboraciones.">
   <title>Media Kit · Eskrotos</title>
   <link rel="stylesheet" href="./assets/site.css">
-  <link rel="stylesheet" href="./assets/theme-miranda.css?v=1">
+  <link rel="stylesheet" href="./assets/theme-miranda.css?v=2">
   <link rel="stylesheet" href="./assets/media-kit.css?v=4">
-  <script defer src="./assets/media-kit.js?v=4"></script>
+  <script defer src="./assets/media-kit.js?v=5"></script>
 </head>
 <body>
   <header class="topbar"><div class="shell topbar-inner">
@@ -46,7 +46,7 @@
     <section class="kit-section" id="kit-contact" aria-labelledby="kit-contact-title">
       <div class="kit-heading"><p class="paper-section-label"><span class="edition-mark">06</span> Contacto</p><h2 id="kit-contact-title">Hablemos.</h2></div>
       <p id="kit-contact-description">Para propuestas de colaboración, prensa y patrocinios.</p>
-      <form id="kit-contact-form" class="kit-contact-form">
+      <form id="kit-contact-form" class="kit-contact-form" method="post">
         <div class="kit-form-grid">
           <label>Nombre / Empresa <span aria-hidden="true">*</span><input id="contact-name" name="name" autocomplete="name" required minlength="2" maxlength="120"></label>
           <label>Correo electrónico o número de teléfono <span aria-hidden="true">*</span><input id="contact-reply" name="reply" required maxlength="160" placeholder="Email o teléfono con prefijo"></label>
@@ -54,7 +54,7 @@
         <label>Mensaje <span aria-hidden="true">*</span><textarea id="contact-message" name="message" required minlength="10" maxlength="1800" rows="6" placeholder="Contanos sobre tu propuesta…"></textarea></label>
         <div class="kit-honeypot" aria-hidden="true"><label>Dejar vacío<input name="website" tabindex="-1" autocomplete="off"></label></div>
         <div id="contact-turnstile" hidden></div>
-        <p class="muted small" id="contact-privacy">Los datos se utilizarán únicamente para gestionar tu consulta y responderte. No incluyas contraseñas ni información financiera o sensible.</p>
+        <p class="muted small" id="contact-privacy">Los datos se enviarán al canal privado de contacto del equipo de Eskrotos en Discord y se utilizarán para responder a tu consulta. No incluyas contraseñas ni información financiera o sensible.</p>
         <div class="kit-contact-actions"><button id="contact-send" class="button primary" type="submit" disabled>Enviar mensaje</button><p id="contact-form-status" class="small muted" role="status" aria-live="polite">El envío directo todavía no está habilitado.</p></div>
       </form>
       <div id="kit-contact-links" class="kit-contact-links"></div>

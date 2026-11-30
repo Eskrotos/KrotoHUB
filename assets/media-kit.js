@@ -219,19 +219,36 @@
     const v=text(value);
     return /^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(v)||(/^\+?[0-9().\s-]+$/.test(v)&&v.replace(/\D/g,'').length>=6&&v.replace(/\D/g,'').length<=18);
   }
-  function configureContact(config){
+  // Prevent accidental native form submissions even if configuration fails to load.
+  $('kit-contact-form').addEventListener('submit',event=>event.preventDefault());
+  async function configureContact(config){
     const form=$('kit-contact-form'),button=$('contact-send'),status=$('contact-form-status'),mount=$('contact-turnstile'),reply=$('contact-reply');
-    form.addEventListener('submit',event=>event.preventDefault());
     const endpoint=safeURL(config?.endpoint),sitekey=text(config?.turnstile_site_key);
     if(!endpoint||!sitekey){status.textContent='El envío directo todavía no está habilitado. Podés escribirnos por correo.';return;}
+    button.disabled=true;
+    status.textContent='Comprobando disponibilidad del formulario…';
+    const healthController=new AbortController(),healthTimer=setTimeout(()=>healthController.abort(),8000);
+    try{
+      const r=await fetch(endpoint,{method:'GET',mode:'cors',cache:'no-store',credentials:'omit',signal:healthController.signal});
+      const health=await r.json().catch(()=>null);
+      if(!r.ok||health?.ok!==true||health?.ready!==true)throw Error('Service unavailable');
+    }catch{
+      status.textContent='El servicio de contacto no está disponible. Podés escribirnos por correo.';
+      return;
+    }finally{clearTimeout(healthTimer);}
     let token='',widget=null,busy=false;
     const refresh=()=>{button.disabled=busy||!token;};
     const clearToken=()=>{token='';refresh();};
     mount.hidden=false;status.textContent='Completá el formulario y la verificación de seguridad.';
     const script=el('script');script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;script.defer=true;
     script.onload=()=>{
-      try{widget=window.turnstile.render(mount,{sitekey,action:'contact',callback:value=>{token=value;refresh();},'expired-callback':clearToken,'error-callback':()=>{clearToken();status.textContent='No se pudo completar la verificación. Usá el correo si persiste.';}});}
-      catch{clearToken();status.textContent='No se pudo cargar la verificación.';}
+      try{
+        widget=window.turnstile.render(mount,{sitekey,action:'contact',size:'flexible',
+          callback:value=>{token=value;refresh();},
+          'expired-callback':clearToken,
+          'error-callback':()=>{clearToken();status.textContent='No se pudo completar la verificación. Usá el correo si persiste.';}
+        });
+      }catch{clearToken();status.textContent='No se pudo cargar la verificación.';}
     };
     script.onerror=()=>{status.textContent='Verificación no disponible. Podés escribirnos por correo.';};document.head.append(script);
     reply.addEventListener('input',()=>reply.setCustomValidity(''));
@@ -240,16 +257,22 @@
       reply.setCustomValidity(validReply(reply.value)?'':'Ingresá un correo o teléfono válido.');
       if(!form.reportValidity())return;
       const fields=new FormData(form),payload={name:text(fields.get('name')),reply:text(fields.get('reply')),message:text(fields.get('message')),website:text(fields.get('website')),token};
+      if(payload.name.length<2||payload.message.length<10){status.textContent='Completá el nombre y el mensaje antes de enviar.';return;}
       busy=true;refresh();status.textContent='Enviando…';
-      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
       try{
         const r=await fetch(endpoint,{method:'POST',mode:'cors',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:controller.signal});
         const result=await r.json().catch(()=>null);
         if(r.ok&&result?.ok===true){form.reset();status.textContent='Mensaje enviado correctamente.';}
         else if(r.status===429)status.textContent='Demasiados intentos. Esperá un momento antes de volver a enviar.';
+        else if(r.status===403)status.textContent='La verificación expiró o no fue válida. Completala nuevamente.';
+        else if(r.status===400)status.textContent='Revisá los campos obligatorios.';
         else status.textContent='No se pudo confirmar el envío. Revisá los datos o utilizá el correo.';
       }catch{status.textContent='No se pudo confirmar el envío. Podés escribirnos por correo.';}
-      finally{clearTimeout(timer);busy=false;clearToken();if(widget!==null)window.turnstile?.reset(widget);}
+      finally{
+        clearTimeout(timer);busy=false;clearToken();
+        if(widget!==null){try{window.turnstile?.reset(widget);}catch{}}
+      }
     });
   }
   $('kit-print').addEventListener('click',()=>window.print());

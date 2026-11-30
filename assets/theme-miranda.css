@@ -1,7 +1,6 @@
 /* Miranda / broadsheet — experimental design only.
    Reference: https://styles.refero.design/style/3f6e3076-e77f-487e-b212-3b5946a34e87
    System serif fallbacks deliberately avoid proprietary font dependencies. */
-html:not(.theme-miranda) .miranda-only{display:none!important}
 .theme-miranda{
   color-scheme:light;
   --bg:#e2dedb;--surface:#cdc6be;--raised:#d8d2ca;--stroke:#1d1d1b;
@@ -124,9 +123,6 @@ html:not(.theme-miranda) .miranda-only{display:none!important}
 .theme-miranda .state-message{border:1px dashed var(--muted);border-radius:0;color:var(--muted);font-size:15px}
 .theme-miranda .section-status[data-error=true]{color:#9c3212}
 .theme-miranda .footer{border-top:3px double var(--text);background:var(--surface);padding:24px 0 36px;font-size:13px}
-.theme-miranda .theme-picker{border-color:var(--text)}
-html.theme-miranda .theme-picker [data-theme-link="miranda"]{background:var(--text);border-color:var(--text);color:var(--bg)}
-html.theme-miranda .theme-picker [data-theme-link="classic"]{background:transparent;color:var(--text)}
 .theme-miranda #welcome{background:var(--bg)}
 .theme-miranda .welcome-content{width:min(88vw,960px)}
 .theme-miranda .welcome-title{background:var(--text);color:var(--bg);font:700 clamp(38px,12vw,136px)/.9 var(--display);letter-spacing:-.07em;padding:12px}

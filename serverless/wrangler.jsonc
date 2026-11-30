@@ -22,5 +22,6 @@
         "period": 60
       }
     }
-  ]
+  ],
+  "workers_dev": true
 }

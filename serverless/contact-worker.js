@@ -47,7 +47,7 @@ function response(status, origin, body) {
   });
   if (origin) {
     headers.set('Access-Control-Allow-Origin', origin);
-    headers.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     headers.set('Access-Control-Allow-Headers', 'Content-Type');
     headers.set('Access-Control-Max-Age', '600');
   }
@@ -69,24 +69,26 @@ export default {
     const url = new URL(request.url);
     if (url.pathname !== '/contact') return error(404, origin);
     if (request.method === 'OPTIONS') return response(204, origin, null);
-    if (request.method !== 'POST') return error(405, origin);
+    if (request.method !== 'GET' && request.method !== 'POST') return error(405, origin);
     const webhook = webhookURL(env.DISCORD_WEBHOOK);
-    if (!webhook || !clean(env.TURNSTILE_SECRET) || !env.CONTACT_LIMITER || !env.GLOBAL_LIMITER) return error(503, origin);
+    const ready = !!webhook && !!clean(env.TURNSTILE_SECRET) &&
+      typeof env.CONTACT_LIMITER?.limit === 'function' && typeof env.GLOBAL_LIMITER?.limit === 'function';
+    if (!ready) return error(503, origin);
+    // Readiness exposes no secrets and sends no Discord message.
+    if (request.method === 'GET') return response(200, origin, {ok:true, ready:true});
     if (!(request.headers.get('Content-Type') || '').toLowerCase().startsWith('application/json')) return error(415, origin);
     const ip = request.headers.get('CF-Connecting-IP');
     if (!ip) return error(403, origin);
-    try {
-      const perIP = await env.CONTACT_LIMITER.limit({key:ip});
-      if (!perIP.success) return error(429, origin);
-      const global = await env.GLOBAL_LIMITER.limit({key:'contact'});
-      if (!global.success) return error(429, origin);
-    } catch { return error(503, origin); }
     let data;
     try { data = await readLimited(request); } catch { return error(400, origin); }
     if (!data || typeof data !== 'object' || Array.isArray(data)) return error(400, origin);
     const name=clean(data.name), reply=clean(data.reply), message=clean(data.message), token=clean(data.token);
     if (clean(data.website) || !shortField(name,2,120) || !shortField(reply,6,160) ||
       !validReply(reply) || !shortField(message,10,1800) || !shortField(token,1,2048)) return error(400, origin);
+    try {
+      const perIP = await env.CONTACT_LIMITER.limit({key:ip});
+      if (!perIP.success) return error(429, origin);
+    } catch { return error(503, origin); }
     try {
       const validation = await requestWithTimeout('https://challenges.cloudflare.com/turnstile/v0/siteverify',{
         method:'POST',
@@ -96,6 +98,11 @@ export default {
       if (!validation.ok) return error(503, origin);
       const result = await validation.json();
       if (result.success !== true || result.hostname !== new URL(origin).hostname || result.action !== 'contact') return error(403, origin);
+    } catch { return error(503, origin); }
+    // Only verified submissions consume the shared quota.
+    try {
+      const global = await env.GLOBAL_LIMITER.limit({key:'contact'});
+      if (!global.success) return error(429, origin);
     } catch { return error(503, origin); }
     // Do not log submissions or secrets. Disable every kind of Discord mention.
     const payload = {
