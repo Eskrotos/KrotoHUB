@@ -9,27 +9,74 @@
   "platforms": {
     "kick": {
       "url": "https://kick.com/eskrotos",
-      "source": "Kick · Media Kit de la plataforma",
+      "source": "Media Kit de Kick · instantánea del 30 de noviembre de 2026",
       "period": {
         "from": null,
-        "to": null
+        "to": null,
+        "label": "Comparativa de 30, 60 y 90 días"
       },
       "metrics": {
-        "followers": null,
-        "average_viewers": null,
-        "peak_viewers": null,
-        "unique_viewers": null,
+        "followers": 6844,
+        "average_viewers": 32.4,
+        "peak_viewers": 56,
+        "unique_viewers": 346,
         "live_views": null,
         "hours_streamed": null,
-        "hours_watched": null,
-        "active_subscriptions": null,
-        "followers_gained": null,
-        "subscriber_growth": null,
-        "chat_rate": null,
-        "streams_per_week": null,
+        "hours_watched": 4072.9,
+        "active_subscriptions": 5,
+        "followers_gained": 43,
+        "subscriber_growth": 1,
+        "chat_rate": 9.3,
+        "streams_per_week": 6.1,
         "primary_age_bracket": null
       },
-      "as_of": null
+      "as_of": "2026-11-30",
+      "periods": {
+        "30": {
+          "followers": 6844,
+          "followers_gained": 43,
+          "average_viewers": 32.4,
+          "peak_viewers": 56,
+          "unique_viewers": 346,
+          "hours_watched": 4072.9,
+          "chat_rate": 9.3,
+          "active_subscriptions": 5,
+          "subscriber_growth": 1,
+          "streams_per_week": 6.1,
+          "primary_age_bracket": null
+        },
+        "60": {
+          "followers": 541,
+          "followers_gained": 6346,
+          "average_viewers": 33.5,
+          "peak_viewers": 161,
+          "unique_viewers": 586,
+          "hours_watched": 9012.1,
+          "chat_rate": 9.5,
+          "active_subscriptions": 6,
+          "subscriber_growth": 0,
+          "streams_per_week": 7,
+          "primary_age_bracket": null
+        },
+        "90": {
+          "followers": 498,
+          "followers_gained": 6389,
+          "average_viewers": 32.4,
+          "peak_viewers": 161,
+          "unique_viewers": 795,
+          "hours_watched": 13572.5,
+          "chat_rate": 9.4,
+          "active_subscriptions": 6,
+          "subscriber_growth": 0,
+          "streams_per_week": 7.4,
+          "primary_age_bracket": "18–24"
+        }
+      },
+      "notes": [
+        "Las cifras se presentan tal como figuran en la instantánea oficial de Kick.",
+        "Edad predominante: basada únicamente en usuarios conectados; 18–24 es un valor histórico."
+      ],
+      "glossary_url": "https://help.kick.com/en/articles/15201110-understanding-your-streamer-analytics#h_a4d3003187"
     },
     "youtube": {
       "url": "https://www.youtube.com/@Eskrotos_0",
@@ -174,9 +221,9 @@
   "documents": {
     "kick": {
       "path": "downloads/kick-media-kit.pdf",
-      "as_of": null,
+      "as_of": "2026-11-30",
       "label": "Media Kit de Kick · reproducción de los datos de la plataforma",
-      "description": "PDF elaborado a partir de una instantánea oficial de Kick, no emitido por Kick."
+      "description": "PDF preparado a partir del Media Kit oficial de Kick al 30 de noviembre de 2026. No fue emitido por Kick."
     },
     "youtube": {
       "path": "downloads/youtube-media-kit.pdf",
