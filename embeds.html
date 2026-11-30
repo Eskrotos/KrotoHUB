@@ -26,7 +26,7 @@
 </section>
 <section class="panel" id="clips">
 <div class="row"><h2>Kick · Clips</h2><a href="https://kick.com/eskrotos/clips" target="_blank" rel="noopener noreferrer">Abrir clips</a></div>
-<p class="muted">Prueba ambas URLs del listado de clips con soporte HLS y HTML5; al seleccionar un clip intenta reproducirlo automáticamente. No consulta detalles individuales.</p>
+<p class="muted">Prueba HLS.js primero y HLS nativo como alternativa. Comprueba también el acceso CORS al manifiesto de cada clip. No consulta detalles individuales.</p>
 <div class="actions"><button id="clips-load">Consultar clips</button><button id="clips-next" disabled>Probar siguiente página</button></div>
 <p class="status" id="clips-status" role="status">Pendiente.</p>
 <div class="media-list" id="clips-list"></div><div class="mount" id="clips-mount"></div><div class="check" data-check="clips"></div>
@@ -49,7 +49,7 @@
 <script>
 'use strict';
 const $=id=>document.getElementById(id), BASE='https://kick.com/api/v2', SLUG='eskrotos', DISCORD='https://discord.com/api/guilds/1290842719702351922/widget.json';
-const state={version:2,origin:location.origin,started_at:new Date().toISOString(),tests:{}};
+const state={version:3,origin:location.origin,started_at:new Date().toISOString(),tests:{}};
 const scripts=new Map();
 let nextCursor=null,clipBusy=false,clipsSeen=new Set();
 const hlsPlayers=new Map();
@@ -157,10 +157,27 @@ function mediaType(url){
 function clipSources(c){
  const available=[{field:'video_url',url:https(c.video_url)},{field:'clip_url',url:https(c.clip_url)}].filter(x=>x.url);
  const candidates=[],seen=new Set();
- const add=(x,kind)=>{const key=x.url+'|'+kind;if(!seen.has(key)){seen.add(key);candidates.push({...x,kind});}};
- for(const x of available){const kind=mediaType(x.url);if(kind!=='unknown')add(x,kind);}
- for(const x of available){if(mediaType(x.url)==='unknown'){add(x,'hls');add(x,'native');}}
+ const add=(x,kind,engine)=>{const key=x.url+'|'+kind+'|'+engine;if(!seen.has(key)){seen.add(key);candidates.push({...x,kind,engine});}};
+ // HLS.js first: some browsers announce native HLS support but cannot play every manifest.
+ for(const x of available){const kind=mediaType(x.url);if(kind==='hls'||kind==='unknown')add(x,'hls','hlsjs');else add(x,'native','native');}
+ for(const x of available){const kind=mediaType(x.url);if(kind==='hls')add(x,'hls','native');else if(kind==='unknown')add(x,'native','native');}
  return candidates;
+}
+async function probeManifest(url){
+ const controller=new AbortController(),start=performance.now();let timedOut=false;
+ const timer=setTimeout(()=>{timedOut=true;controller.abort();},12000);
+ const meta={origin:urlOrigin(url),credentials:'omit'};
+ try{
+  const r=await fetch(url,{mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal});
+  Object.assign(meta,{http_status:r.status,response_type:r.type,content_type:r.headers.get('content-type')});
+  if(!r.ok)return {...meta,outcome:'http_error',elapsed_ms:Math.round(performance.now()-start)};
+  const body=await r.text(),lines=body.replace(/^\uFEFF/,'').trim().split(/\r?\n/);
+  const isHLS=lines[0]?.trim()==='#EXTM3U';
+  const variants=lines.filter(l=>l.startsWith('#EXT-X-STREAM-INF:')).length;
+  const segments=lines.filter(l=>l.startsWith('#EXTINF:')).length;
+  return {...meta,outcome:isHLS?'manifest_ok':'not_hls',is_hls:isHLS,variants,segments,has_endlist:lines.some(l=>l.startsWith('#EXT-X-ENDLIST')),has_map:lines.some(l=>l.startsWith('#EXT-X-MAP:')),has_key:lines.some(l=>l.startsWith('#EXT-X-KEY:')),elapsed_ms:Math.round(performance.now()-start)};
+ }catch(e){return {...meta,outcome:timedOut?'timeout':'network_or_cors',error_name:e.name,elapsed_ms:Math.round(performance.now()-start)};}
+ finally{clearTimeout(timer);}
 }
 function player(id,src,title,link,forceHLS=false){
  const sources=Array.isArray(src)?src:(https(src)?[{field:'source',url:https(src),kind:forceHLS?'hls':mediaType(src)==='hls'?'hls':'native'}]:[]);
@@ -169,6 +186,7 @@ function player(id,src,title,link,forceHLS=false){
  name.textContent=title;session.append(name);mount.append(session);
  if(link){const a=document.createElement('a');a.href=link;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Abrir en Kick ↗';session.append(a);}
  const media={title,outcome:'loading',autoplay_requested:true,attempts:[]};
+ const manifests=new Map();
  const live=()=>mount.contains(session);
  const save=fields=>{if(!live())return;Object.assign(media,fields);update(id,{media:{...media,attempts:media.attempts.map(x=>({...x}))}});};
  save({});
@@ -178,8 +196,8 @@ function player(id,src,title,link,forceHLS=false){
   const previous=session.querySelector('video');if(previous){previous.remove();previous.pause();previous.removeAttribute('src');previous.load();}
   const old=hlsPlayers.get(id);if(old){old.destroy();hlsPlayers.delete(id);}
   if(i>=sources.length){save({outcome:'all_sources_failed'});status(id,'No se pudo reproducir ninguna fuente. Abre el video en Kick.','fail');return;}
-  const source=sources[i],v=document.createElement('video');v.controls=true;v.playsInline=true;v.autoplay=true;v.preload='auto';v.className='media';session.append(v);
-  const entry={field:source.field,kind:source.kind,media_origin:urlOrigin(source.url),detected_format:mediaType(source.url),outcome:'loading'};
+  const source=sources[i],v=document.createElement('video');v.controls=true;v.playsInline=true;v.autoplay=id!=='clips';v.preload='auto';v.className='media';session.append(v);
+  const entry={field:source.field,kind:source.kind,requested_engine:source.engine||'auto',media_origin:urlOrigin(source.url),detected_format:mediaType(source.url),native_hls_support:v.canPlayType('application/vnd.apple.mpegurl')||'',outcome:'loading'};
   media.attempts.push(entry);let ended=false,attemptedPlay=false,timeout=setTimeout(()=>fail('load_timeout'),22000);
   const active=()=>live()&&session.contains(v)&&!ended;
   const publish=fields=>{if(!active())return;Object.assign(entry,fields);save({});};
@@ -202,17 +220,38 @@ function player(id,src,title,link,forceHLS=false){
   v.addEventListener('loadedmetadata',()=>{if(!active())return;publish({metadata_loaded:true,duration_seconds:Number.isFinite(v.duration)?v.duration:null});});
   v.addEventListener('canplay',()=>{if(!active())return;clearTimeout(timeout);publish({canplay:true});if(!attemptedPlay)playNow();});
   v.addEventListener('playing',()=>{if(!active())return;clearTimeout(timeout);publish({outcome:'playing',playing_event:true,muted:v.muted});save({outcome:'playing',selected_field:source.field,selected_kind:source.kind,muted:v.muted});status(id,'Reproducción iniciada'+(v.muted?' sin sonido. Actívalo en los controles.':'.'),'ok');});
-  v.addEventListener('error',()=>{if(active())fail('media_error',{media_error_code:v.error?.code||null});});
-  status(id,'Probando '+source.field+' ('+source.kind+')…');save({});
-  if(source.kind!=='hls'||v.canPlayType('application/vnd.apple.mpegurl')){v.src=source.url;playNow();return;}
+  v.addEventListener('error',()=>{if(active())fail('media_error',{media_error_code:v.error?.code||null,media_ready_state:v.readyState,media_network_state:v.networkState});});
+  status(id,'Probando '+source.field+' ('+(source.engine||source.kind)+')…');save({});
+  if(id==='clips'&&source.kind==='hls'){
+   if(!manifests.has(source.url)){
+    const manifest={field:source.field,origin:urlOrigin(source.url),outcome:'checking'};
+    manifests.set(source.url,manifest);
+    save({manifests:[...manifests.values()]});
+    probeManifest(source.url).then(result=>{if(!live())return;Object.assign(manifest,result);save({manifests:[...manifests.values()]});});
+   }
+  }
+  const native=source.kind!=='hls'||source.engine==='native'||(!source.engine&&v.canPlayType('application/vnd.apple.mpegurl'));
+  if(native){
+   publish({engine:'native'});
+   if(source.kind==='hls'&&!v.canPlayType('application/vnd.apple.mpegurl')){fail('native_hls_unsupported');return;}
+   v.src=source.url;playNow();return;
+  }
+  publish({engine:'hlsjs'});
   loadScript('https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js').then(()=>{
    if(!active())return;
+   publish({hlsjs_version:window.Hls?.version||null,mse_supported:!!window.Hls?.isSupported()});
    if(!window.Hls?.isSupported()){fail('hls_unsupported');return;}
    const engine=new window.Hls();hlsPlayers.set(id,engine);
-   engine.on(window.Hls.Events.ERROR,(_,data)=>{if(data.fatal&&active())fail('hls_error',{hls_error_type:data.type,hls_error_details:data.details});});
-   engine.on(window.Hls.Events.MANIFEST_PARSED,()=>{if(active()){publish({manifest_parsed:true});playNow();}});
-   engine.loadSource(source.url);engine.attachMedia(v);
-  }).catch(e=>{if(active())fail('hls_script_error',{error:String(e)});});
+   engine.on(window.Hls.Events.ERROR,(_,data)=>{
+    if(!active())return;
+    const info={hls_error_type:data.type,hls_error_details:data.details,hls_http_status:data.response?.code??data.networkDetails?.status??null,hls_fatal:!!data.fatal};
+    if(data.fatal)fail('hls_error',info);else publish(info);
+   });
+   engine.on(window.Hls.Events.MEDIA_ATTACHED,()=>{if(active()){publish({media_attached:true});engine.loadSource(source.url);}});
+   engine.on(window.Hls.Events.MANIFEST_PARSED,(_,data)=>{if(active()){publish({manifest_parsed:true,quality_levels:data.levels?.length??null});playNow();}});
+   engine.on(window.Hls.Events.FRAG_LOADED,()=>{if(active()&&!entry.fragment_loaded)publish({fragment_loaded:true});});
+   engine.attachMedia(v);
+  }).catch(e=>{if(active())fail('hls_script_error',{error_name:e.name});});
  }
  attempt(0);
 }
