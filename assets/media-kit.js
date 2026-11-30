@@ -137,21 +137,82 @@
     $('kit-contact').hidden=false;
     configureContact(data?.form);
   }
-  async function renderDocuments(documents){
-    const list=$('kit-documents-list');list.replaceChildren();
-    for(const key of ['kick','youtube']){
-      const data=documents?.[key]||{},card=el('article'),title=el('h3'),description=el('p'),stamp=el('p'),button=el('a'),status=el('p');
-      card.className='kit-document';title.textContent=text(data.label)||(key==='kick'?'Media Kit de Kick':'Media Kit oficial de YouTube');
-      description.textContent=text(data.description);stamp.className='muted small';stamp.textContent=date(data.as_of)?'Datos al '+date(data.as_of):'Fecha pendiente de verificar';
-      status.className='muted small';status.textContent='Comprobando disponibilidad del PDF…';button.className='button';button.hidden=true;
-      card.append(title,description,stamp,button,status);list.append(card);
-      const path=text(data.path);
-      if(!/^downloads\/[A-Za-z0-9_-]+\.pdf$/.test(path)){status.textContent='PDF pendiente de publicación.';continue;}
-      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
-      fetch('./'+path,{method:'HEAD',cache:'no-cache',signal:controller.signal}).then(response=>{
-        if(!response.ok||!(response.headers.get('content-type')||'').toLowerCase().includes('application/pdf'))throw Error('PDF unavailable');
-        button.href='./'+path;button.download=path.split('/').pop();button.textContent='Descargar PDF ↓';button.hidden=false;status.hidden=true;
-      }).catch(()=>{status.textContent='PDF pendiente de publicación.';}).finally(()=>clearTimeout(timer));
+  // Read the manifest generated from actual published files by the Pages/Jekyll build.
+  // No filename or document metadata needs to be entered in media-kit.json.
+  function isPDFName(name){
+    return typeof name==='string'&&name.length>4&&name.length<=255&&
+      !/[\/\\\u0000-\u001f\u007f]/.test(name)&&/\.pdf$/i.test(name);
+  }
+  function classifyPDFs(names){
+    const unique=[...new Set(names.filter(isPDFName))];
+    const collator=new Intl.Collator('es',{numeric:true,sensitivity:'base'});
+    unique.sort((a,b)=>collator.compare(b,a));
+    return {
+      kick:unique.filter(name=>name.toLowerCase().includes('kick')),
+      youtube:unique.filter(name=>name.toLowerCase().includes('youtube'))
+    };
+  }
+  async function downloadIndex(url){
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+    try{
+      const r=await fetch(url,{cache:'no-store',credentials:'omit',signal:controller.signal});
+      if(!r.ok)throw Error('HTTP '+r.status);
+      return await r.json();
+    }finally{clearTimeout(timer);}
+  }
+  function githubDirectory(){
+    const match=location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i);
+    if(!match)return null;
+    const first=location.pathname.split('/').filter(Boolean)[0]||'';
+    let project;
+    try{project=decodeURIComponent(first);}catch{return null;}
+    if(!project||/\.html?$/i.test(project))project=match[1]+'.github.io';
+    if(!/^[A-Za-z0-9_.-]+$/.test(project))return null;
+    return 'https://api.github.com/repos/'+encodeURIComponent(match[1])+'/'+encodeURIComponent(project)+'/contents/downloads';
+  }
+  async function discoverPDFs(){
+    try{
+      const list=await downloadIndex('./downloads/index.json');
+      if(!Array.isArray(list)||!list.every(v=>typeof v==='string'))throw Error('Invalid document index');
+      return classifyPDFs(list);
+    }catch(error){
+      // Secondary path for plain static deployments that do not run Jekyll.
+      // The current repository is public; no GitHub token is sent.
+      const url=githubDirectory();if(!url)throw error;
+      const files=await downloadIndex(url);
+      if(!Array.isArray(files))throw Error('Invalid directory listing');
+      return classifyPDFs(files.filter(f=>f?.type==='file').map(f=>f.name));
+    }
+  }
+  async function renderDocuments(){
+    const list=$('kit-documents-list');
+    list.replaceChildren();
+    const cards={};
+    for(const [key,label,detail] of [
+      ['kick','Media Kit de Kick','Informes de estadísticas de Kick.'],
+      ['youtube','Media Kit de YouTube','Informes descargables de YouTube Studio.']
+    ]){
+      const card=el('article'),title=el('h3'),description=el('p'),files=el('div'),status=el('p');
+      card.className='kit-document';title.textContent=label;description.textContent=detail;
+      files.className='kit-document-files';status.className='muted small';status.textContent='Buscando documentos publicados…';
+      card.append(title,description,files,status);list.append(card);cards[key]={files,status};
+    }
+    try{
+      const groups=await discoverPDFs();
+      for(const key of ['kick','youtube']){
+        const {files,status}=cards[key];
+        if(!groups[key].length){status.textContent='Todavía no hay PDF publicados de esta plataforma.';continue;}
+        status.hidden=true;
+        for(const name of groups[key]){
+          const row=el('div'),filename=el('span'),button=el('a');
+          row.className='kit-document-file';filename.className='kit-document-filename';filename.textContent=name;
+          button.className='button';button.href='./downloads/'+encodeURIComponent(name);button.download=name;
+          button.textContent='Descargar PDF ↓';button.setAttribute('aria-label','Descargar '+name);
+          row.append(filename,button);files.append(row);
+        }
+      }
+    }catch{
+      for(const {status} of Object.values(cards))status.textContent='No se pudo consultar la lista de documentos. Recargá la página para reintentar.';
     }
   }
   function validReply(value){
@@ -202,12 +263,13 @@
       if(text(data.creator?.description))$('kit-description').textContent=text(data.creator.description);
       const updated=date(data.updated_at);optional('kit-updated',updated?'Actualizado: '+updated:'');
       renderPlatform('kick',data.platforms?.kick);renderPlatform('youtube',data.platforms?.youtube);
-      renderAudience(data);renderCollaborations(data.collaborations);renderContact(data.contact);renderDocuments(data.documents);
+      renderAudience(data);renderCollaborations(data.collaborations);renderContact(data.contact);
       $('kit-status').textContent='';
     }catch{
       $('kit-status').textContent='No se pudo cargar el archivo de estadísticas.';
       message($('kit-kick-metrics'),'Datos no disponibles.');message($('kit-youtube-metrics'),'Datos no disponibles.');
     }finally{clearTimeout(timer);}
   }
+  renderDocuments();
   load();
 })();

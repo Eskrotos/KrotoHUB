@@ -1,0 +1,16 @@
+---
+layout: null
+---
+[
+{%- assign emitted = false -%}
+{%- assign files = site.static_files | sort: 'path' -%}
+{%- for file in files -%}
+  {%- assign expected = '/downloads/' | append: file.name -%}
+  {%- assign ext = file.extname | downcase -%}
+  {%- if file.path == expected and ext == '.pdf' -%}
+    {%- if emitted -%},{%- endif -%}
+    {{- file.name | jsonify -}}
+    {%- assign emitted = true -%}
+  {%- endif -%}
+{%- endfor -%}
+]
