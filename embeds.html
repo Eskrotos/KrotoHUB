@@ -20,7 +20,7 @@
 </section>
 <section class="panel" id="kick">
 <div class="row"><h2>Kick · Directo</h2><a href="https://kick.com/eskrotos" target="_blank" rel="noopener noreferrer">Abrir canal</a></div>
-<p class="muted">Reproductor oficial. Si el canal está offline, comprueba que el reproductor informa de ello.</p>
+<p class="muted">Reproductor oficial con autoplay silenciado; activa el sonido manualmente.</p>
 <button id="kick-load">Cargar directo</button><p class="status" id="kick-status" role="status">Pendiente.</p>
 <div class="mount" id="kick-mount"></div><div class="check" data-check="kick"></div>
 </section>
@@ -38,18 +38,18 @@
 <div class="media-list" id="vods-list"></div><div class="mount" id="vods-mount"></div><div class="check" data-check="vods"></div>
 </section>
 <div class="grid">
-<section class="panel" id="youtube"><div class="row"><h2>YouTube</h2><a href="https://www.youtube.com/@Eskrotos_0" target="_blank" rel="noopener noreferrer">@Eskrotos_0</a></div><p class="muted">Lista de videos subidos del canal; comprueba el selector de videos y la reproducción.</p><button id="youtube-load">Cargar playlist</button><p class="status" id="youtube-status" role="status">Pendiente.</p><div class="mount" id="youtube-mount"></div><div class="check" data-check="youtube"></div></section>
+<section class="panel" id="youtube"><div class="row"><h2>YouTube</h2><a href="https://www.youtube.com/@Eskrotos_0" target="_blank" rel="noopener noreferrer">@Eskrotos_0</a></div><p class="muted">Prueba dos listas sin Shorts: videos largos y directos.</p><div class="actions"><button id="youtube-load">Videos largos</button><button id="youtube-live">Directos de YouTube</button></div><p class="status" id="youtube-status" role="status">Pendiente.</p><div class="mount" id="youtube-mount"></div><div class="check" data-check="youtube"></div></section>
 <section class="panel" id="tiktok"><div class="row"><h2>TikTok</h2><a href="https://www.tiktok.com/@eskrotos_" target="_blank" rel="noopener noreferrer">@eskrotos_</a></div><p class="muted">Embed oficial del perfil del creador. Comprueba el perfil y el carrusel de videos.</p><button id="tiktok-load">Cargar perfil</button><p class="status" id="tiktok-status" role="status">Pendiente.</p><div class="mount" id="tiktok-mount"></div><div class="check" data-check="tiktok"></div></section>
-<section class="panel" id="twitter"><div class="row"><h2>X / Twitter</h2><a href="https://x.com/Eskrotos2" target="_blank" rel="noopener noreferrer">@Eskrotos2</a></div><p class="muted">Timeline oficial. Puede estar limitado por las políticas de X, el navegador o la sesión del visitante.</p><button id="twitter-load">Cargar publicaciones</button><p class="status" id="twitter-status" role="status">Pendiente.</p><div class="mount" id="twitter-mount"></div><div class="check" data-check="twitter"></div></section>
+<section class="panel" id="twitter"><div class="row"><h2>X / Twitter</h2><a href="https://x.com/Eskrotos2" target="_blank" rel="noopener noreferrer">@Eskrotos2</a></div><p class="muted">Nuevo intento con la API oficial del widget. Si falla, el enlace abre X en otra pestaña.</p><button id="twitter-load">Cargar publicaciones</button><p class="status" id="twitter-status" role="status">Pendiente.</p><div class="mount" id="twitter-mount"></div><div class="check" data-check="twitter"></div></section>
 <section class="panel" id="discord-widget"><div class="row"><h2>Discord · Widget</h2><a href="https://discord.gg/9ZsV3hrksk" target="_blank" rel="noopener noreferrer">Entrar al servidor</a></div><p class="muted">Widget oficial enviado por el administrador, con tema oscuro.</p><button id="discord-widget-load">Cargar widget</button><p class="status" id="discord-widget-status" role="status">Pendiente.</p><div class="mount" id="discord-widget-mount"></div><div class="check" data-check="discord-widget"></div></section>
 </div>
-<section class="panel" id="discord-api"><div class="row"><h2>Discord · API JSON y tarjeta propia</h2><a href="https://discord.com/api/guilds/1290842719702351922/widget.json" target="_blank" rel="noopener noreferrer">Abrir endpoint</a></div><p class="muted">Prueba CORS sin autenticación. La tarjeta utiliza únicamente el nombre del servidor, la cantidad de usuarios en línea y una invitación válida. No exportamos la lista de miembros ni de canales de voz.</p><button id="discord-api-load">Consultar JSON de Discord</button><p class="status" id="discord-api-status" role="status">Pendiente.</p><div class="mount" id="discord-api-mount"></div><div class="check" data-check="discord-api"></div></section>
+<section class="panel" id="discord-api"><div class="row"><h2>Discord · API JSON y tarjeta propia</h2><a href="https://discord.com/api/guilds/1290842719702351922/widget.json" target="_blank" rel="noopener noreferrer">Abrir endpoint</a></div><p class="muted">Prueba CORS sin autenticación. La tarjeta utiliza el nombre, usuarios en línea, invitación e icono real del servidor si la API de invitaciones lo permite. No exportamos la lista de miembros ni de canales de voz.</p><button id="discord-api-load">Consultar JSON de Discord</button><p class="status" id="discord-api-status" role="status">Pendiente.</p><div class="mount" id="discord-api-mount"></div><div class="check" data-check="discord-api"></div></section>
 <section class="panel"><h2>Informe técnico</h2><p class="muted">Incluye respuestas HTTP, resultados de CORS, campos disponibles, reproducción multimedia y comprobaciones visuales. Los enlaces firmados y datos de miembros no se guardan.</p><details><summary>Ver JSON del informe</summary><pre class="report" id="report"></pre></details></section>
 </main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), BASE='https://kick.com/api/v2', SLUG='eskrotos', DISCORD='https://discord.com/api/guilds/1290842719702351922/widget.json';
-const state={version:1,origin:location.origin,started_at:new Date().toISOString(),tests:{}};
+const state={version:2,origin:location.origin,started_at:new Date().toISOString(),tests:{}};
 const scripts=new Map();
 let nextCursor=null,clipBusy=false,clipsSeen=new Set();
 const hlsPlayers=new Map();
@@ -60,17 +60,23 @@ function https(v){try{const u=new URL(v);return u.protocol==='https:'?u.href:nul
 function validDiscordInvite(v){try{const u=new URL(v);return u.protocol==='https:'&&((u.hostname==='discord.gg'&&u.pathname.length>1)||(u.hostname==='discord.com'&&u.pathname.startsWith('/invite/')))?u.href:null;}catch{return null;}}
 function urlOrigin(v){try{return new URL(v).origin;}catch{return null;}}
 function loadScript(src){if(scripts.has(src))return scripts.get(src);const p=new Promise((resolve,reject)=>{const script=document.createElement('script');const timer=setTimeout(()=>{script.remove();reject(new Error('Tiempo de espera del script agotado'));},15000);script.src=src;script.async=true;script.onload=()=>{clearTimeout(timer);resolve();};script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('No se pudo cargar el script'));};document.head.append(script);});scripts.set(src,p);p.catch(()=>scripts.delete(src));return p;}
-function loadFrame(id,src,{discord=false}={}){
- const mount=$(id+'-mount');if(mount.querySelector('iframe'))return;
+function loadFrame(id,src,{discord=false,replaceExisting=false}={}){
+ const mount=$(id+'-mount');if(!replaceExisting&&mount.querySelector('iframe'))return;
  const f=document.createElement('iframe');f.title=id==='kick'?'Directo de Eskrotos':id==='youtube'?'Playlist de Eskrotos':'Widget oficial de Discord';f.className=discord?'discord-frame':'frame';
  if(discord){f.width='350';f.height='500';f.setAttribute('allowtransparency','true');f.setAttribute('sandbox','allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts');}
  else{f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';}
  f.addEventListener('load',()=>{status(id,'Evento load recibido. Comprueba el contenido visualmente.','warn');update(id,{iframe_load_event:true});});
  f.addEventListener('error',()=>{status(id,'Error de carga del iframe.','fail');update(id,{iframe_error_event:true});});
- update(id,{attempted:true,embed_url:src});status(id,'Cargando iframe…');f.src=src;mount.replaceChildren(f);$(id+'-load').disabled=true;
+ update(id,{attempted:true,embed_url:src});status(id,'Cargando iframe…');f.src=src;mount.replaceChildren(f);if(id!=='youtube')$(id+'-load').disabled=true;
 }
-function loadKick(){loadFrame('kick','https://player.kick.com/eskrotos?autoplay=false');}
-function loadYouTube(){loadFrame('youtube','https://www.youtube.com/embed/videoseries?list=UUkFdjFRxLgMeQk7PMbZht1w');}
+function loadKick(){loadFrame('kick','https://player.kick.com/eskrotos?autoplay=true&muted=true');}
+function loadYouTube(kind='videos'){
+ kind=kind==='live'?'live':'videos';
+ const list=(kind==='live'?'UULV':'UULF')+'kFdjFRxLgMeQk7PMbZht1w';
+ update('youtube',{playlist_kind:kind,iframe_load_event:false,iframe_error_event:false});
+ loadFrame('youtube','https://www.youtube.com/embed/videoseries?list='+list,{replaceExisting:true});
+}
+$('youtube-live').addEventListener('click',()=>loadYouTube('live'));
 function loadDiscordWidget(){loadFrame('discord-widget','https://discord.com/widget?id=1290842719702351922&theme=dark',{discord:true});}
 async function loadTikTok(){
  const id='tiktok',btn=$(id+'-load');if(btn.disabled)return;btn.disabled=true;status(id,'Cargando script oficial…');update(id,{attempted:true});
@@ -79,10 +85,27 @@ async function loadTikTok(){
  catch(e){status(id,String(e),'fail');update(id,{script_loaded:false,error:String(e)});btn.disabled=false;}
 }
 async function loadTwitter(){
- const id='twitter',btn=$(id+'-load');if(btn.disabled)return;btn.disabled=true;status(id,'Cargando widget oficial…');update(id,{attempted:true});
- const a=document.createElement('a');a.className='twitter-timeline';a.href='https://twitter.com/Eskrotos2';a.dataset.theme='dark';a.dataset.height='500';a.textContent='Publicaciones de Eskrotos';$(id+'-mount').replaceChildren(a);
- try{await loadScript('https://platform.twitter.com/widgets.js');if(window.twttr?.widgets?.load)window.twttr.widgets.load($(id+'-mount'));status(id,'Script cargado. Comprueba si aparecen publicaciones.','warn');update(id,{script_loaded:true});}
- catch(e){status(id,String(e),'fail');update(id,{script_loaded:false,error:String(e)});btn.disabled=false;}
+ const id='twitter',btn=$(id+'-load');if(btn.disabled)return;btn.disabled=true;
+ const mount=$(id+'-mount');mount.replaceChildren();
+ const fallback=document.createElement('a');fallback.href='https://x.com/Eskrotos2';fallback.target='_blank';fallback.rel='noopener noreferrer';fallback.textContent='Ver publicaciones de Eskrotos en X ↗';mount.append(fallback);
+ const target=document.createElement('div');target.className='mount';mount.append(target);
+ status(id,'Cargando timeline oficial…');update(id,{attempted:true,timeline_created:false,fallback_new_tab:true});
+ let timer;
+ try{
+  await loadScript('https://platform.twitter.com/widgets.js');update(id,{script_loaded:true});
+  const api=await new Promise((resolve,reject)=>{
+   const limit=setTimeout(()=>reject(new Error('Widgets API no disponible')),8000);
+   const ready=api=>{clearTimeout(limit);resolve(api);};
+   if(window.twttr?.widgets?.createTimeline)ready(window.twttr);
+   else if(window.twttr?.ready)window.twttr.ready(ready);
+   else{clearTimeout(limit);reject(new Error('Widgets API no disponible'));}
+  });
+  if(!api?.widgets?.createTimeline)throw new Error('createTimeline no disponible');
+  const widget=await Promise.race([api.widgets.createTimeline({sourceType:'profile',screenName:'Eskrotos2'},target,{theme:'dark',height:500,dnt:true}),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('El timeline no respondió')),12000);})]);
+  if(!widget&&!target.querySelector('iframe'))throw new Error('X no devolvió un timeline');
+  status(id,'Widget creado. Comprueba si aparecen publicaciones.','warn');update(id,{timeline_created:true});
+ }catch(e){target.remove();status(id,'Timeline no disponible. El enlace abre X en otra pestaña.','warn');update(id,{timeline_created:false,error:String(e),fallback_new_tab:true});btn.disabled=false;}
+ finally{clearTimeout(timer);}
 }
 async function getJSON(url){
  const started=performance.now(),controller=new AbortController();let timeout=false;
@@ -102,6 +125,21 @@ async function loadDiscordAPI(){
   const invite=validDiscordInvite(data.instant_invite)||'https://discord.gg/9ZsV3hrksk';
   update(id,{fields:{id:typeof data.id==='string'?data.id:null,name,presence_count:online,instant_invite_available:!!validDiscordInvite(data.instant_invite),keys:Object.keys(data)}});
   const card=document.createElement('div');card.className='discord-card';const icon=document.createElement('div');icon.className='discord-icon';icon.textContent='DC';const text=document.createElement('div');const title=document.createElement('strong');title.textContent=name;const sub=document.createElement('div');sub.className='muted';sub.textContent=online===null?'Actividad no disponible':online.toLocaleString('es-UY')+' en línea';text.append(title,sub);const link=document.createElement('a');link.href=invite;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Unirme';card.append(icon,text,link);$(id+'-mount').replaceChildren(card);
+  update(id,{icon_loaded:false});
+  const codes=[...new Set([new URL(invite).pathname.split('/').filter(Boolean).pop(),'9ZsV3hrksk'])].filter(v=>v&&/^[A-Za-z0-9_-]+$/.test(v));
+  const attempts=[];
+  for(const candidate of codes){
+   const result=await getJSON('https://discord.com/api/v10/invites/'+encodeURIComponent(candidate)+'?with_counts=true');
+   const guild=result.data?.guild,validGuild=guild?.id==='1290842719702351922';
+   const hash=validGuild&&typeof guild.icon==='string'&&/^(a_)?[a-f0-9]{32}$/i.test(guild.icon)?guild.icon:null;
+   attempts.push({...result.meta,url:'https://discord.com/api/v10/invites/[codigo]?with_counts=true',guild_id_matches:validGuild,icon_available:!!hash});update(id,{invite_attempts:attempts});
+   if(!hash)continue;
+   const image=document.createElement('img');image.alt='Icono del servidor';image.style.cssText='width:100%;height:100%;object-fit:cover;display:block';icon.style.overflow='hidden';
+   image.onload=()=>{if(!card.isConnected)return;update(id,{icon_loaded:true});status(id,apiMessage(meta)+' · Icono cargado','ok');};
+   image.onerror=()=>{if(!card.isConnected)return;icon.textContent='DC';update(id,{icon_loaded:false,icon_error:true});status(id,'No se pudo cargar el icono; se conserva la tarjeta.','warn');};
+   icon.replaceChildren(image);image.src='https://cdn.discordapp.com/icons/'+guild.id+'/'+hash+'.webp?size=128';return;
+  }
+  status(id,apiMessage(meta)+' · Icono no disponible desde la API de invitaciones','warn');
  }finally{btn.disabled=false;}
 }
 function addMediaCard(list,title,img,detail,callback){
