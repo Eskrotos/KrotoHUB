@@ -210,8 +210,6 @@
     "formats": []
   },
   "contact": {
-    "email": "eskrowh@hotmail.com",
-    "website": null,
     "description": "Para propuestas de colaboración, prensa y patrocinios.",
     "form": {
       "endpoint": null,

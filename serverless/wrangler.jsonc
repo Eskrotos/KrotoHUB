@@ -3,7 +3,7 @@
   "main": "contact-worker.js",
   "compatibility_date": "2026-11-30",
   "vars": {
-    "ALLOWED_ORIGINS": "https://thenestorhd.github.io"
+    "ALLOWED_ORIGINS": "https://eskrotos.github.io"
   },
   "ratelimits": [
     {

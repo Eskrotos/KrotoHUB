@@ -1,32 +1,19 @@
-# Activar el formulario de contacto de Eskrotos
+# Activar el formulario de contacto de KrotoHUB
 
-La web continúa en GitHub Pages. Un Cloudflare Worker independiente reenvía las consultas al canal privado de Discord. No requiere un VPS ni un servidor permanentemente encendido. Usar Workers Free y Turnstile Free para un formulario de bajo tráfico, sujeto a sus límites.
+La web pública sigue en GitHub Pages (https://eskrotos.github.io/KrotoHUB/). El Worker independiente se ejecuta en Cloudflare y reenvía las consultas a un canal privado de Discord. No requiere VPS, PC encendida ni publicar secretos.
 
-## Configuración inicial (una sola vez)
+## Desde el panel web de Cloudflare
 
-1. En Discord, crear una webhook en un canal privado de consultas comerciales (Editar canal → Integraciones → Webhooks). Guardar la URL en privado.
-2. Entrar en https://dash.cloudflare.com/ y crear un widget Turnstile llamado **Eskrotos Contacto**, región Rest of World, modo Managed, hostname **thenestorhd.github.io** (sin protocolo ni ruta). Guardar la Site Key pública y la Secret Key privada por separado.
-3. Clonar el repositorio o descargar su ZIP y abrir una terminal en la carpeta `serverless`. Se necesita Node.js y npm. Usar Wrangler 4.36 o posterior. Si el nombre del Worker o los namespace_id de `wrangler.jsonc` ya están en uso, elegir nombres/identificadores libres antes de desplegar.
-4. Ejecutar:
-
-```powershell
-npx wrangler@latest login
-npx wrangler@latest deploy
-npx wrangler@latest secret put DISCORD_WEBHOOK
-npx wrangler@latest secret put TURNSTILE_SECRET
-```
-
-Wrangler solicitará los secretos de forma interactiva. Introducir la URL de la webhook en el primer comando de secretos y la Secret Key de Turnstile en el segundo. **Nunca** incluirlos como argumentos, en el repositorio o en mensajes de chat. Si Cloudflare pide crear el subdominio workers.dev, completarlo en el dashboard.
-
-5. Copiar la URL pública del Worker que devuelve el despliegue y añadir `/contact`. Verificar la configuración con PowerShell, sustituyendo el ejemplo por la URL real:
-
-```powershell
-Invoke-RestMethod -Uri 'https://eskrotos-contact.TU-SUBDOMINIO.workers.dev/contact' -Headers @{Origin='https://thenestorhd.github.io'}
-```
-
-Debe devolver `ok: true` y `ready: true`. Esto comprueba la presencia de las credenciales y los bindings, no la validez real de la webhook ni de la clave.
-
-6. En `data/media-kit.json`, completar exclusivamente estos dos valores públicos:
+1. Crear una webhook en un canal privado de Discord (Editar canal → Integraciones → Webhooks). Guardar su URL en privado.
+2. En Turnstile, crear un widget Managed (Gestionado), autorizar el hostname `eskrotos.github.io`, sin protocolo ni ruta. Guardar la Site Key pública y la Secret Key privada por separado.
+3. En Workers & Pages, elegir **Create application** y conectar GitHub. Autorizar el acceso únicamente al repositorio `Eskrotos/KrotoHUB`. Seleccionar ese repositorio.
+4. Usar el nombre `eskrotos-contact`, rama `main`, directorio raíz del proyecto `serverless`, sin comando de build y con comando de deploy `npx wrangler@latest deploy`. Si la cuenta ya tiene un Worker con el mismo nombre o identificadores de rate limit en uso, revisar la configuración antes de publicar. Crear el subdominio workers.dev si se solicita.
+5. Desplegar. La configuración Wrangler crea los bindings de rate limit. En Settings → Variables and Secrets del Worker, agregar como tipo **Secret** (secretos de ejecución, no variables de build):
+   - `DISCORD_WEBHOOK`: URL de la webhook de Discord.
+   - `TURNSTILE_SECRET`: Secret Key de Turnstile.
+   Guardar/desplegar los cambios sin compartir las credenciales. No ponerlas en GitHub, el frontend ni este documento.
+6. La URL HTTPS pública del Worker debe terminar en `/contact`. Comprobar la disponibilidad mediante una solicitud GET con el encabezado `Origin: https://eskrotos.github.io`. Debe devolver `{"ok":true,"ready":true}`. Esto comprueba dependencias, no la validez real de las credenciales.
+7. En `data/media-kit.json`, completar únicamente los dos valores públicos de `contact.form`:
 
 ```json
 "form": {
@@ -35,21 +22,12 @@ Debe devolver `ok: true` y `ready: true`. Esto comprueba la presencia de las cre
 }
 ```
 
-Guardar y publicar el cambio. La web consulta la disponibilidad del servicio antes de activar el botón de envío.
-
-7. Abrir el Media Kit, completar el formulario, verificar Turnstile y enviar una consulta de prueba. Confirmar que llega a Discord. Sólo entonces considerar el servicio activado.
+8. Abrir KrotoHUB, completar el formulario y verificar que una consulta de prueba llega al canal privado.
 
 ## Seguridad
 
-- El código público no contiene los secretos. El Worker valida los tokens de Turnstile en el servidor, incluido hostname y action.
-- Se aceptan únicamente las solicitudes con origen configurado; CORS por sí solo no protege de clientes externos.
-- Se limitan tamaño y longitud de los campos. Hay un honeypot y límites aproximados por ubicación de Cloudflare: 3 solicitudes por minuto por IP, 15 envíos verificados por minuto.
-- Se bloquean las menciones de Discord y sólo se aceptan webhooks HTTPS del dominio oficial de Discord.
-- El formulario confirma el envío únicamente después de una respuesta exitosa de Discord. No se reintenta automáticamente una solicitud cuyo resultado es incierto.
-- El endpoint GET /contact sólo indica si el Worker tiene las dependencias necesarias. No revela secretos ni envía mensajes.
-- Se debe restringir el acceso al canal privado y definir la retención de los datos de contacto. No registrar solicitudes con información personal en servicios de observabilidad.
-- No publicar archivos .env ni .dev.vars, ni guardar la webhook o la Secret Key en el JSON.
+El formulario es el único método de contacto mostrado en la web. Los visitantes deben completar nombre/empresa, correo o teléfono y mensaje. El servidor verifica Turnstile, origen permitido, tamaño y formato de los campos; aplica límites aproximados por ubicación de Cloudflare (3 solicitudes/minuto por IP y 15 envíos verificados/minuto), bloquea menciones y sólo confirma éxito después de que Discord acepte el mensaje.
 
-Al transferir la web a la cuenta de Eskro, actualizar ALLOWED_ORIGINS y autorizar el nuevo hostname en Turnstile. El Worker puede conservarse si sigue bajo control del equipo autorizado.
+No incluir información personal en logs ni compartir los secretos. Restringir el acceso al canal y establecer una política de retención. Los PDF oficiales se conservan intactos y pueden contener datos de contacto propios de la plataforma.
 
-Documentación: https://developers.cloudflare.com/turnstile/get-started/ y https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/
+Documentación: https://developers.cloudflare.com/workers/ci-cd/builds/ y https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/ .

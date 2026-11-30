@@ -127,13 +127,7 @@
     $('kit-collaborations').hidden=!hasDescription&&!group.children.length;
   }
   function renderContact(data){
-    const hasDescription=optional('kit-contact-description',data?.description),group=$('kit-contact-links');group.replaceChildren();
-    const email=text(data?.email);
-    if(/^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(email)){
-      const a=el('a');a.className='button';a.href='mailto:'+email;a.textContent=email;group.append(a);
-    }
-    const url=safeURL(data?.website);
-    if(url){const a=el('a');a.className='button';a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Contacto / sitio web ↗';group.append(a);}
+    optional('kit-contact-description',data?.description);
     $('kit-contact').hidden=false;
     configureContact(data?.form);
   }
@@ -224,7 +218,7 @@
   async function configureContact(config){
     const form=$('kit-contact-form'),button=$('contact-send'),status=$('contact-form-status'),mount=$('contact-turnstile'),reply=$('contact-reply');
     const endpoint=safeURL(config?.endpoint),sitekey=text(config?.turnstile_site_key);
-    if(!endpoint||!sitekey){status.textContent='El envío directo todavía no está habilitado. Podés escribirnos por correo.';return;}
+    if(!endpoint||!sitekey){status.textContent='El formulario de contacto todavía no está habilitado.';return;}
     button.disabled=true;
     status.textContent='Comprobando disponibilidad del formulario…';
     const healthController=new AbortController(),healthTimer=setTimeout(()=>healthController.abort(),8000);
@@ -233,7 +227,7 @@
       const health=await r.json().catch(()=>null);
       if(!r.ok||health?.ok!==true||health?.ready!==true)throw Error('Service unavailable');
     }catch{
-      status.textContent='El servicio de contacto no está disponible. Podés escribirnos por correo.';
+      status.textContent='El servicio de contacto no está disponible. Intentá nuevamente más tarde.';
       return;
     }finally{clearTimeout(healthTimer);}
     let token='',widget=null,busy=false;
@@ -246,11 +240,11 @@
         widget=window.turnstile.render(mount,{sitekey,action:'contact',size:'flexible',
           callback:value=>{token=value;refresh();},
           'expired-callback':clearToken,
-          'error-callback':()=>{clearToken();status.textContent='No se pudo completar la verificación. Usá el correo si persiste.';}
+          'error-callback':()=>{clearToken();status.textContent='No se pudo completar la verificación. Recargá la página para reintentar.';}
         });
       }catch{clearToken();status.textContent='No se pudo cargar la verificación.';}
     };
-    script.onerror=()=>{status.textContent='Verificación no disponible. Podés escribirnos por correo.';};document.head.append(script);
+    script.onerror=()=>{status.textContent='Verificación no disponible. Intentá nuevamente más tarde.';};document.head.append(script);
     reply.addEventListener('input',()=>reply.setCustomValidity(''));
     form.addEventListener('submit',async event=>{
       event.preventDefault();if(busy||!token)return;
@@ -267,8 +261,8 @@
         else if(r.status===429)status.textContent='Demasiados intentos. Esperá un momento antes de volver a enviar.';
         else if(r.status===403)status.textContent='La verificación expiró o no fue válida. Completala nuevamente.';
         else if(r.status===400)status.textContent='Revisá los campos obligatorios.';
-        else status.textContent='No se pudo confirmar el envío. Revisá los datos o utilizá el correo.';
-      }catch{status.textContent='No se pudo confirmar el envío. Podés escribirnos por correo.';}
+        else status.textContent='No se pudo confirmar el envío. Revisá los datos antes de volver a intentarlo.';
+      }catch{status.textContent='No se pudo confirmar el envío. Intentá nuevamente más tarde.';}
       finally{
         clearTimeout(timer);busy=false;clearToken();
         if(widget!==null){try{window.turnstile?.reset(widget);}catch{}}
