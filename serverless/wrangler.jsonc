@@ -21,7 +21,16 @@
         "limit": 15,
         "period": 60
       }
+    },
+    {
+      "name": "NEWS_REFRESH_LIMITER",
+      "namespace_id": "260303",
+      "simple": {
+        "limit": 3,
+        "period": 60
+      }
     }
   ],
-  "workers_dev": true
+  "workers_dev": true,
+  "keep_vars": true
 }

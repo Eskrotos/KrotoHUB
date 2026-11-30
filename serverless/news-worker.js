@@ -16,8 +16,16 @@ function discordMedia(v){
     /^\/(?:attachments|ephemeral-attachments)\/\d+\/\d+\//.test(u.pathname)&&!u.pathname.startsWith('/ephemeral-attachments/')?safe:null;
 }
 function publicText(v,n){
-  return str(v,n).replace(/<@!?\d+>/g,'@usuario').replace(/<@&\d+>/g,'@rol').replace(/<#\d+>/g,'#canal')
-    .replace(/<a?:([A-Za-z0-9_]{1,64}):\d+>/g,':$1:');
+  // Actual Discord user/role/channel pings are serialized with snowflake IDs.
+  // Literal mass pings and the local Plebe role are removed too, without
+  // accidentally stripping email addresses or profile URLs containing @.
+  return str(v,n).split(/\r?\n/).map(line=>{
+    const cleaned=line.replace(/<@(?:!|&)?\d+>|<#\d+>/g,'')
+      .replace(/(^|[^\p{L}\p{N}_.@/%+-])@(?:everyone|here|plebe)(?![\p{L}\p{N}_-])/giu,'$1')
+      .replace(/<a?:([A-Za-z0-9_]{1,64}):\d+>/g,':$1:');
+    if(cleaned!==line&&!cleaned.replace(/[\s*_\x60~|#()[\]{}:;,.!?<>-]/g,''))return '';
+    return cleaned;
+  }).join('\n').trim();
 }
 function attachment(a){
   const url=discordMedia(a?.url);
@@ -26,7 +34,8 @@ function attachment(a){
   // Never inline active documents, SVG, or arbitrary remote HTML.
   const image=/^image\/(?:png|jpeg|gif|webp|avif)$/i.test(a.content_type||'')&&
     /\.(?:png|jpe?g|gif|webp|avif)$/i.test(filename);
-  return {filename,url,image,description:publicText(a.description,200)};
+  const video=/^video\/(?:mp4|webm)$/i.test(a.content_type||'')&&/\.(?:mp4|webm)$/i.test(filename);
+  return {filename,url,image,video,description:publicText(a.description,200)};
 }
 function embed(e){
   if(!e||typeof e!=='object')return null;
@@ -49,7 +58,7 @@ function json(status,origin,data,ttl=0){
   return new Response(JSON.stringify(data),{status,headers:{
     'Content-Type':'application/json; charset=utf-8',
     'X-Content-Type-Options':'nosniff',
-    'Cache-Control':ttl?'public, max-age='+ttl:'no-store',
+    'Cache-Control':'no-store',
     'Access-Control-Allow-Origin':origin,
     'Access-Control-Allow-Methods':'GET, OPTIONS',
     'Access-Control-Allow-Headers':'Content-Type',
@@ -103,12 +112,13 @@ export async function handleNews(request,env,ctx){
   if(request.method!=='GET')return problem(405,origin,'NEWS_METHOD');
   // The public caller cannot select a channel, guild, cursor, or limit.
   if(new URL(request.url).search)return problem(400,origin,'NEWS_QUERY');
+  if(String(env.NEWS_ENABLED||'').toLowerCase()!=='true')return problem(503,origin,'NEWS_DISABLED');
   const guild=env.NEWS_GUILD_ID,channel=env.NEWS_CHANNEL_ID,token=env.NEWS_BOT_TOKEN;
   if(!id(guild)||!id(channel)||typeof token!=='string'||!token.trim()||/\s/.test(token))return problem(503,origin,'NEWS_DISABLED');
   if(typeof env.NEWS_REFRESH_LIMITER?.limit!=='function')return problem(503,origin,'NEWS_CONFIG');
   // Cache a sanitized, origin-independent snapshot, never an authenticated response.
   // Include channel and guild so a config change cannot accidentally return the old channel.
-  const key=new Request(new URL('/__news-cache/v1/'+guild+'/'+channel,request.url).href);
+  const key=new Request(new URL('/__news-cache/v2/'+guild+'/'+channel,request.url).href);
   let cache=null;
   try{
     cache=caches.default;
