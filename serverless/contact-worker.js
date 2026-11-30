@@ -54,7 +54,12 @@ function response(status, origin, body) {
   if (status === 429) headers.set('Retry-After','60');
   return new Response(status === 204 ? null : JSON.stringify(body), {status,headers});
 }
-const error = (status, origin) => response(status, origin, {ok:false});
+// Diagnostics deliberately contain only fixed stage identifiers; no request data,
+// webhook URL, tokens, IPs, secrets or upstream response bodies.
+function error(status, origin, code) {
+  if (status >= 500 && code) console.warn('contact failure:', code);
+  return response(status, origin, code ? {ok:false, code} : {ok:false});
+}
 async function requestWithTimeout(url, options, ms=8000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
@@ -73,7 +78,7 @@ export default {
     const webhook = webhookURL(env.DISCORD_WEBHOOK);
     const ready = !!webhook && !!clean(env.TURNSTILE_SECRET) &&
       typeof env.CONTACT_LIMITER?.limit === 'function' && typeof env.GLOBAL_LIMITER?.limit === 'function';
-    if (!ready) return error(503, origin);
+    if (!ready) return error(503, origin, 'CONTACT_CONFIG');
     // Readiness exposes no secrets and sends no Discord message.
     if (request.method === 'GET') return response(200, origin, {ok:true, ready:true});
     if (!(request.headers.get('Content-Type') || '').toLowerCase().startsWith('application/json')) return error(415, origin);
@@ -88,22 +93,26 @@ export default {
     try {
       const perIP = await env.CONTACT_LIMITER.limit({key:ip});
       if (!perIP.success) return error(429, origin);
-    } catch { return error(503, origin); }
+    } catch { return error(503, origin, 'RATE_IP'); }
     try {
       const validation = await requestWithTimeout('https://challenges.cloudflare.com/turnstile/v0/siteverify',{
         method:'POST',
         headers:{'Content-Type':'application/json'},
         body:JSON.stringify({secret:env.TURNSTILE_SECRET,response:token,remoteip:ip})
       });
-      if (!validation.ok) return error(503, origin);
+      if (!validation.ok) return error(503, origin, 'TURNSTILE_HTTP');
       const result = await validation.json();
-      if (result.success !== true || result.hostname !== new URL(origin).hostname || result.action !== 'contact') return error(403, origin);
-    } catch { return error(503, origin); }
+      if (!result || typeof result !== 'object') return error(503, origin, 'TURNSTILE_RESPONSE');
+      const codes = Array.isArray(result['error-codes']) ? result['error-codes'] : [];
+      if (codes.includes('invalid-input-secret') || codes.includes('missing-input-secret')) return error(503, origin, 'TURNSTILE_CONFIG');
+      if (codes.includes('internal-error')) return error(503, origin, 'TURNSTILE_SERVICE');
+      if (result.success !== true || result.hostname !== new URL(origin).hostname || result.action !== 'contact') return error(403, origin, 'TURNSTILE_REJECTED');
+    } catch { return error(503, origin, 'TURNSTILE_IO'); }
     // Only verified submissions consume the shared quota.
     try {
       const global = await env.GLOBAL_LIMITER.limit({key:'contact'});
       if (!global.success) return error(429, origin);
-    } catch { return error(503, origin); }
+    } catch { return error(503, origin, 'RATE_GLOBAL'); }
     // Do not log submissions or secrets. Disable every kind of Discord mention.
     const payload = {
       username:'Media Kit de Eskrotos',
@@ -124,8 +133,8 @@ export default {
         body:JSON.stringify(payload)
       });
       if (sent.status === 429) return error(429, origin);
-      if (!sent.ok) return error(502, origin);
+      if (!sent.ok) return error(502, origin, 'DISCORD_HTTP');
       return response(200, origin, {ok:true});
-    } catch { return error(502, origin); }
+    } catch { return error(502, origin, 'DISCORD_IO'); }
   }
 };
