@@ -8,8 +8,8 @@
   <title>Media Kit · Eskrotos</title>
   <link rel="stylesheet" href="./assets/site.css">
   <link rel="stylesheet" href="./assets/theme-miranda.css?v=1">
-  <link rel="stylesheet" href="./assets/media-kit.css?v=1">
-  <script defer src="./assets/media-kit.js?v=1"></script>
+  <link rel="stylesheet" href="./assets/media-kit.css?v=2">
+  <script defer src="./assets/media-kit.js?v=2"></script>
 </head>
 <body>
   <header class="topbar"><div class="shell topbar-inner">
@@ -39,7 +39,26 @@
     </section>
     <section class="kit-section" id="kit-audience" hidden aria-labelledby="kit-audience-title"><div class="kit-heading"><p class="paper-section-label"><span class="edition-mark">03</span> Audiencia</p><h2 id="kit-audience-title">La comunidad</h2></div><p id="kit-audience-description" hidden></p><div id="kit-audience-groups" class="kit-audience-grid"></div></section>
     <section class="kit-section" id="kit-collaborations" hidden aria-labelledby="kit-collaborations-title"><div class="kit-heading"><p class="paper-section-label"><span class="edition-mark">04</span> Propuestas</p><h2 id="kit-collaborations-title">Colaboraciones</h2></div><p id="kit-collaboration-description" hidden></p><div id="kit-formats" class="kit-formats"></div></section>
-    <section class="kit-section" id="kit-contact" hidden aria-labelledby="kit-contact-title"><div class="kit-heading"><p class="paper-section-label"><span class="edition-mark">05</span> Contacto</p><h2 id="kit-contact-title">Hablemos.</h2></div><p id="kit-contact-description" hidden></p><div id="kit-contact-links" class="kit-contact-links"></div></section>
+    <section class="kit-section" id="kit-documents" aria-labelledby="kit-documents-title">
+      <div class="kit-heading"><p class="paper-section-label"><span class="edition-mark">05</span> Documentación</p><h2 id="kit-documents-title">Media Kits</h2></div>
+      <div class="kit-documents-grid" id="kit-documents-list"><p class="state-message">Comprobando documentos disponibles…</p></div>
+    </section>
+    <section class="kit-section" id="kit-contact" aria-labelledby="kit-contact-title">
+      <div class="kit-heading"><p class="paper-section-label"><span class="edition-mark">06</span> Contacto</p><h2 id="kit-contact-title">Hablemos.</h2></div>
+      <p id="kit-contact-description">Para propuestas de colaboración, prensa y patrocinios.</p>
+      <form id="kit-contact-form" class="kit-contact-form">
+        <div class="kit-form-grid">
+          <label>Nombre / Empresa <span aria-hidden="true">*</span><input id="contact-name" name="name" autocomplete="name" required minlength="2" maxlength="120"></label>
+          <label>Correo electrónico o número de teléfono <span aria-hidden="true">*</span><input id="contact-reply" name="reply" required maxlength="160" placeholder="Email o teléfono con prefijo"></label>
+        </div>
+        <label>Mensaje <span aria-hidden="true">*</span><textarea id="contact-message" name="message" required minlength="10" maxlength="1800" rows="6" placeholder="Contanos sobre tu propuesta…"></textarea></label>
+        <div class="kit-honeypot" aria-hidden="true"><label>Dejar vacío<input name="website" tabindex="-1" autocomplete="off"></label></div>
+        <div id="contact-turnstile" hidden></div>
+        <p class="muted small" id="contact-privacy">Los datos se utilizarán únicamente para gestionar tu consulta y responderte. No incluyas contraseñas ni información financiera o sensible.</p>
+        <div class="kit-contact-actions"><button id="contact-send" class="button primary" type="submit" disabled>Enviar mensaje</button><p id="contact-form-status" class="small muted" role="status" aria-live="polite">El envío directo todavía no está habilitado.</p></div>
+      </form>
+      <div id="kit-contact-links" class="kit-contact-links"></div>
+    </section>
   </main>
   <footer class="footer"><div class="shell footer-inner"><span>Eskrotos · Media Kit</span><a href="./">Volver al diario ↗</a></div></footer>
 </body>
