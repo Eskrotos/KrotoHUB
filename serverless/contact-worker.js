@@ -63,7 +63,10 @@ function error(status, origin, code) {
 async function requestWithTimeout(url, options, ms=8000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
-  try { return await fetch(url, {...options,signal:controller.signal,redirect:'error'}); }
+  // Workers compatibility date 2026-11-30 does not enable redirect:"error".
+  // Manual mode never follows redirects. Both callers reject non-2xx responses,
+  // so Turnstile credentials and Discord webhook requests cannot be forwarded.
+  try { return await fetch(url, {...options,signal:controller.signal,redirect:'manual'}); }
   finally { clearTimeout(timer); }
 }
 export default {
