@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eskrotos | Diagnóstico de API</title>
+<style>
+:root{color-scheme:dark;--bg:#101311;--panel:#1a201c;--line:#344039;--ink:#f2f5f2;--muted:#aab6ae;--accent:#53fc18}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:32px 18px 56px}h1{font-size:clamp(26px,4vw,38px);margin:0}h2{font-size:18px;margin:0 0 8px}p{margin:8px 0 14px}small,.muted{color:var(--muted)}a{color:var(--accent);overflow-wrap:anywhere}header{margin-bottom:24px}.eyebrow{font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:var(--accent);font-weight:700}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin:14px 0}.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}button,input{font:inherit;border:1px solid var(--line);border-radius:8px;padding:10px 14px}button{background:#26322a;color:var(--ink);cursor:pointer}button.primary{background:var(--accent);color:#101311;font-weight:700;border-color:var(--accent)}button:disabled{opacity:.45;cursor:not-allowed}input{background:#101311;color:var(--ink);min-width:0;max-width:100%;flex:1}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101311;border-radius:8px;padding:14px;font:12px/1.55 ui-monospace,Consolas,monospace;max-height:420px;overflow:auto}.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.status{font-weight:700;color:var(--muted)}.ok{color:#79ff72}.fail{color:#ff9494}.warn{color:#f5d27b}.busy{color:#9cd0ff}.frame{width:100%;aspect-ratio:16/9;border:0;display:block;margin-top:12px}code{overflow-wrap:anywhere}summary{cursor:pointer}.notice{border-left:3px solid var(--accent);padding-left:12px}.results{display:grid;gap:12px}.results .panel{margin:0}label{display:block;margin-bottom:6px}#live-status{min-height:1.5em}footer{margin-top:24px;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="eyebrow">Eskrotos · Desarrollo</div>
+<h1>Diagnóstico de API de Kick</h1>
+<p class="muted">Prueba de acceso anónimo desde un sitio estático. No es la web definitiva.</p>
+<div class="notice">Origen actual: <code id="origin"></code><br><span id="origin-note" class="muted"></span></div>
+</header>
+<section class="panel">
+<h2>Prueba principal</h2>
+<p>Realiza consultas GET secuenciales, sin cookies, tokens, cabeceras personalizadas ni proxy. Cada consulta tiene un límite de 15 segundos. No hay actualización automática.</p>
+<div class="actions"><button id="run" class="primary">Probar endpoints</button><button id="copy" disabled>Copiar informe JSON</button><button id="download" disabled>Guardar informe JSON</button></div>
+<p id="live-status" role="status" aria-live="polite" class="muted">Listo para comenzar.</p>
+</section>
+<section class="panel">
+<h2>Perfil de un regalador</h2>
+<p class="muted">La prueba principal intenta detectar hasta tres nombres en el ranking y consulta sus perfiles. Si no se detectan, se puede probar un usuario manualmente.</p>
+<form id="profile-form" class="actions"><input id="username" aria-label="Usuario de Kick" placeholder="Usuario de Kick" pattern="[A-Za-z0-9_-]{1,50}" maxlength="50" required><button id="profile-test" type="submit">Probar perfil</button></form>
+</section>
+<section id="results" class="results" aria-label="Resultados de las pruebas"></section>
+<section class="panel">
+<h2>Reproductor oficial</h2>
+<p class="muted">Prueba independiente del acceso a JSON. El reproductor puede funcionar incluso si el navegador bloquea la API. Comprueba visualmente si carga; su estado no demuestra acceso CORS.</p>
+<button id="player-button">Cargar reproductor</button>
+<div id="player"></div>
+</section>
+<footer>Los resultados permanecen en este navegador hasta que los copies o descargues. Los enlaces de medios se resumen sin publicar parámetros ni tokens. Un error de red no distingue por sí solo CORS, protección del servidor, DNS u otros fallos.</footer>
+</main>
+<script>
+'use strict';
+const BASE='https://kick.com/api/v2';
+const SLUG='eskrotos';
+const $=id=>document.getElementById(id);
+const origin=location.origin;
+$('origin').textContent=origin;
+$('origin-note').textContent=location.hostname.endsWith('.github.io')?'Origen GitHub Pages detectado.':'Para validar el caso real, ejecuta esta página desde el dominio final de GitHub Pages; el origen actual puede tener permisos distintos.';
+let results=[], busy=false;
+const MAX_KEYS=40;
+const own=(obj,key)=>obj!==null&&typeof obj==='object'&&Object.prototype.hasOwnProperty.call(obj,key);
+const get=(obj,path)=>path.split('.').reduce((value,key)=>own(value,key)?value[key]:undefined,obj);
+const type=v=>v===null?'null':Array.isArray(v)?'array':typeof v;
+function preview(v){
+ if(v===undefined)return {present:false};
+ const t=type(v);
+ if(t==='array')return {present:true,type:t,length:v.length};
+ if(t==='object')return {present:true,type:t,keys:Object.keys(v).slice(0,MAX_KEYS)};
+ if(t==='string'){
+  if(/^https?:\/\//i.test(v)){try{return {present:true,type:t,url_origin:new URL(v).origin};}catch{}}
+  return {present:true,type:t,value:v.slice(0,200)};
+ }
+ return {present:true,type:t,value:v};
+}
+function inspect(obj,fields){return Object.fromEntries(fields.map(path=>[path,preview(get(obj,path))]));}
+function shape(obj){
+ if(Array.isArray(obj))return {type:'array',length:obj.length,first_item_keys:Object.keys(obj[0]&&typeof obj[0]==='object'?obj[0]:{}).slice(0,MAX_KEYS)};
+ if(obj&&typeof obj==='object')return {type:'object',keys:Object.keys(obj).slice(0,MAX_KEYS),children:Object.fromEntries(Object.entries(obj).filter(([,v])=>v&&typeof v==='object').slice(0,20).map(([k,v])=>[k,Array.isArray(v)?{type:'array',length:v.length,first_item_keys:Object.keys(v[0]&&typeof v[0]==='object'?v[0]:{}).slice(0,MAX_KEYS)}:{type:'object',keys:Object.keys(v).slice(0,MAX_KEYS)}]))};
+ return {type:type(obj)};
+}
+const channelFields=['id','slug','playback_url','followers_count','session_title','is_live','viewer_count','offline_banner_image','user.profile_pic','user.bio','user.username','user.youtube','user.instagram','user.twitter','user.tiktok','user.discord','livestream','livestream.id','livestream.session_title','livestream.is_live','livestream.viewer_count','livestream.created_at','livestream.start_time','livestream.categories'];
+const clipFields=['id','title','clip_url','thumbnail_url','views','duration','creator.username','created_at','createdAt'];
+const videoFields=['id','uuid','title','session_title','created_at','duration','thumbnail_url','thumbnail','source','video','video.uuid','video.source','livestream.session_title','livestream.duration'];
+function collection(data,paths){
+ if(Array.isArray(data))return {path:'$ (array)',items:data};
+ for(const path of paths){const v=get(data,path);if(Array.isArray(v))return {path,items:v};}
+ return null;
+}
+function inspectCollection(data,paths,fields){
+ const c=collection(data,paths);
+ return {collection:c?{path:c.path,count:c.items.length,sample_fields:c.items.length?inspect(c.items[0],fields):null}:null,pagination:inspect(data,['nextCursor','next_cursor','cursor','data.nextCursor','data.next_cursor','meta.next_cursor'])};
+}
+function rankingGroups(data){
+ const groups=[];
+ const seen=new Set();
+ function visit(node,path,depth){
+  if(depth>4||!node||typeof node!=='object'||seen.has(node))return;
+  seen.add(node);
+  if(Array.isArray(node)){
+   if(node.length===0){groups.push({path,length:0,top3:[]});return;}
+   const top3=node.slice(0,3).filter(x=>x&&typeof x==='object').map(x=>{
+    const username=[x.username,x.slug,get(x,'user.username'),get(x,'user.slug'),get(x,'gifter.username'),get(x,'gifter.slug'),get(x,'gifter_user.username'),get(x,'gifter_user.slug')].find(v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,50}$/.test(v));
+    return {username:username||null,fields:inspect(x,['username','slug','user.username','user.slug','gifter.username','gifter.slug','gifter_user.username','quantity','count','total','gifted_subs','gifted_subscriptions','amount','rank']),keys:Object.keys(x).slice(0,MAX_KEYS)};
+   });
+   if(top3.length)groups.push({path,length:node.length,top3});
+   return;
+  }
+  for(const [key,value] of Object.entries(node).slice(0,30))if(value&&typeof value==='object')visit(value,path?path+'.'+key:key,depth+1);
+ }
+ visit(data,'$',0);
+ return groups;
+}
+function makeCard(label,url){
+ const card=document.createElement('article');card.className='panel';
+ const row=document.createElement('div');row.className='row';
+ const h=document.createElement('h2');h.textContent=label;
+ const status=document.createElement('span');status.className='status busy';status.textContent='Consultando…';
+ row.append(h,status);
+ const a=document.createElement('a');a.href=url;a.textContent=url;a.target='_blank';a.rel='noopener noreferrer';
+ const detail=document.createElement('details');detail.open=true;
+ const summary=document.createElement('summary');summary.textContent='Detalles técnicos';
+ const pre=document.createElement('pre');pre.textContent='Esperando respuesta…';
+ detail.append(summary,pre);card.append(row,a,detail);$('results').append(card);
+ return {status,pre};
+}
+async function probe(label,path,analyze){
+ const url=BASE+path;
+ const card=makeCard(label,url);
+ const item={label,url,started_at:new Date().toISOString(),outcome:'unknown'};
+ const controller=new AbortController(), start=performance.now();
+ let timeout=false, data=null;
+ const timer=setTimeout(()=>{timeout=true;controller.abort();},15000);
+ try{
+  const response=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal});
+  item.http_status=response.status;item.response_type=response.type;item.redirected=response.redirected;item.content_type=response.headers.get('content-type');
+  if(!response.ok){item.outcome='http_error';item.note='El navegador permitió leer el estado HTTP, pero el servidor no devolvió éxito.';}
+  else {
+   try{data=await response.json();item.outcome='json_ok';item.shape=shape(data);}
+   catch(err){item.outcome=timeout?'timeout':'invalid_json';item.note=timeout?'Se agotó el tiempo al leer la respuesta.':'La respuesta HTTP es exitosa, pero no es JSON válido.';}
+   if(item.outcome==='json_ok'){try{item.fields=analyze(data);}catch(err){item.analysis_error=String(err);}}
+  }
+ }catch(err){
+  item.outcome=timeout?'timeout':'network_or_cors';
+  item.note=timeout?'Se agotó el tiempo de espera.':'El navegador no entregó una respuesta legible. Puede ser CORS, bloqueo del servidor u otro fallo de red; revisa Network y Console.';
+  item.error=String(err);
+ }finally{clearTimeout(timer);item.elapsed_ms=Math.round(performance.now()-start);}
+ results.push(item);
+ const labels={json_ok:['ok','JSON accesible'],http_error:['fail','HTTP '+item.http_status],invalid_json:['warn','No es JSON'],network_or_cors:['fail','Red / CORS'],timeout:['warn','Tiempo agotado']};
+ const [cls,caption]=labels[item.outcome]||['warn','Desconocido'];
+ card.status.className='status '+cls;card.status.textContent=caption;
+ card.pre.textContent=JSON.stringify(item,null,2);
+ return {item,data};
+}
+function report(){return JSON.stringify({diagnostic_version:1,generated_at:new Date().toISOString(),origin,page:location.pathname,channel:SLUG,credentials:'omit',method:'GET',results},null,2);}
+function setBusy(value){busy=value;$('run').disabled=value;$('profile-test').disabled=value;$('copy').disabled=value||results.length===0;$('download').disabled=value||results.length===0;}
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const profile=name=>probe('Perfil de '+name,'/channels/'+encodeURIComponent(name),d=>({fields:inspect(d,['slug','user.username','user.profile_pic','data.user.profile_pic','profile_pic'])}));
+async function run(){
+ if(busy)return;results=[];$('results').replaceChildren();setBusy(true);
+ try{
+  $('live-status').textContent='Probando canal, clips, ranking y VODs…';
+  await probe('Canal y estado del directo','/channels/'+SLUG,d=>({fields:inspect(d,channelFields),nested_data:own(d,'data')?inspect(d.data,channelFields):null}));
+  await delay(350);
+  await probe('Clips del canal','/channels/'+SLUG+'/clips',d=>inspectCollection(d,['clips','data','data.clips','data.data'],clipFields));
+  await delay(350);
+  const ranking=await probe('Ranking de subs regaladas','/channels/'+SLUG+'/leaderboards',d=>({groups:rankingGroups(d)}));
+  await delay(350);
+  await probe('Galería de VODs','/channels/'+SLUG+'/videos',d=>inspectCollection(d,['videos','data','data.videos','data.data'],videoFields));
+  const groups=ranking.item.fields?.groups||[];
+  const preferred=groups.find(g=>/all.?time|overall|histor/i.test(g.path)&&g.top3.some(x=>x.username))||groups.find(g=>g.top3.some(x=>x.username));
+  const usernames=[...new Set((preferred?.top3||[]).map(x=>x.username).filter(Boolean))].slice(0,3);
+  for(const name of usernames){await delay(350);await profile(name);}
+  const count=results.filter(r=>r.outcome==='json_ok').length;
+  $('live-status').textContent=count+' de '+results.length+' consultas devolvieron JSON accesible. '+(usernames.length?'Perfiles de prueba: '+usernames.length+'.':'No se detectaron nombres del ranking; prueba un usuario manualmente.')+' Revisa los campos y copia el informe.';
+ }catch(err){$('live-status').textContent='La prueba se interrumpió: '+String(err);}
+ finally{setBusy(false);}
+}
+$('run').addEventListener('click',run);
+$('profile-form').addEventListener('submit',async event=>{
+ event.preventDefault();if(busy)return;
+ const name=$('username').value.trim();
+ if(!/^[A-Za-z0-9_-]{1,50}$/.test(name))return;
+ setBusy(true);$('live-status').textContent='Probando perfil…';
+ try{await profile(name);$('live-status').textContent='Prueba de perfil finalizada. Puedes copiar el informe.';}
+ finally{setBusy(false);}
+});
+$('copy').addEventListener('click',async()=>{
+ try{await navigator.clipboard.writeText(report());$('live-status').textContent='Informe copiado.';}
+ catch{$('live-status').textContent='No se pudo acceder al portapapeles. Usa Guardar informe JSON.';}
+});
+$('download').addEventListener('click',()=>{
+ const url=URL.createObjectURL(new Blob([report()],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download='eskrotos-api-diagnostico.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+$('player-button').addEventListener('click',()=>{
+ const frame=document.createElement('iframe');frame.src='https://player.kick.com/eskrotos?autoplay=false';frame.title='Reproductor oficial de Kick de Eskrotos';frame.className='frame';frame.allow='autoplay; fullscreen; picture-in-picture';frame.allowFullscreen=true;$('player').replaceChildren(frame);$('player-button').disabled=true;
+});
+</script>
+</body>
+</html>
