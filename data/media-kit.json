@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "updated_at": null,
+  "creator": {
+    "name": "Eskrotos",
+    "tagline": "Streamer y creador de contenido",
+    "description": "Directos, videos y una comunidad que comparte buenos momentos."
+  },
+  "platforms": {
+    "kick": {
+      "url": "https://kick.com/eskrotos",
+      "source": "Kick · Panel del creador",
+      "period": {
+        "from": null,
+        "to": null
+      },
+      "metrics": {
+        "followers": null,
+        "average_viewers": null,
+        "peak_viewers": null,
+        "unique_viewers": null,
+        "live_views": null,
+        "hours_streamed": null,
+        "hours_watched": null,
+        "active_subscriptions": null
+      }
+    },
+    "youtube": {
+      "url": "https://www.youtube.com/@Eskrotos_0",
+      "source": "YouTube Studio",
+      "period": {
+        "from": null,
+        "to": null
+      },
+      "metrics": {
+        "subscribers": null,
+        "total_views": null,
+        "period_views": null,
+        "average_views_per_video": null,
+        "unique_viewers": null,
+        "watch_hours": null,
+        "impressions": null,
+        "click_through_rate": null
+      }
+    }
+  },
+  "audience": {
+    "description": null,
+    "countries": [],
+    "age_groups": []
+  },
+  "collaborations": {
+    "description": null,
+    "formats": []
+  },
+  "contact": {
+    "email": null,
+    "website": null,
+    "description": null
+  }
+}
