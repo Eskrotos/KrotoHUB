@@ -36,11 +36,50 @@
     const from=date(p?.from),to=date(p?.to);
     return from&&to?'Período: '+from+' – '+to:from?'Desde: '+from:to?'Hasta: '+to:'Período todavía no indicado';
   }
+  function renderKickComparison(grid,data){
+    const periods=['30','60','90'];
+    const fields=[
+      ['followers','Número de seguidores'],
+      ['followers_gained','Seguidores ganados'],
+      ['average_viewers','Promedio de espectadores concurrentes'],
+      ['peak_viewers','CCV máximo'],
+      ['unique_viewers','Espectadores únicos'],
+      ['hours_watched','Horas vistas'],
+      ['chat_rate','Tasa de chat (mensajes/min.)'],
+      ['active_subscriptions','Número de suscriptores'],
+      ['subscriber_growth','Suscriptores ganados'],
+      ['streams_per_week','Frecuencia de transmisiones (por semana)'],
+      ['primary_age_bracket','Edad predominante (global)']
+    ];
+    const wrap=el('div'),table=el('table'),head=el('thead'),hr=el('tr'),body=el('tbody');
+    wrap.className='kit-comparison-wrap';table.className='kit-comparison';table.setAttribute('aria-label','Estadísticas de Kick por período');
+    for(const label of ['Métrica',...periods.map(p=>p+' días')]){
+      const th=el('th');th.scope='col';th.textContent=label;hr.append(th);
+    }
+    head.append(hr);table.append(head);
+    for(const [key,label] of fields){
+      const row=el('tr'),title=el('th');title.scope='row';title.textContent=label;row.append(title);
+      for(const period of periods){
+        const td=el('td'),raw=data.periods?.[period]?.[key];
+        const value=key==='primary_age_bracket'?text(raw):number(raw);
+        td.textContent=value===null||value===''?'—':typeof value==='number'?numeric.format(value):value+'*';
+        row.append(td);
+      }
+      body.append(row);
+    }
+    table.append(body);wrap.append(table);grid.append(wrap);
+    const note=el('p');note.className='kit-comparison-note';
+    note.textContent='* Edad predominante: sólo usuarios conectados; valor histórico. Las cifras se reproducen tal como aparecen en Kick.';
+    grid.append(note);
+    const url=safeURL(data.glossary_url);
+    if(url){const a=el('a');a.className='kit-glossary';a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Consultar el glosario oficial de Kick ↗';grid.append(a);}
+  }
   function renderPlatform(key,data){
     const grid=$('kit-'+key+'-metrics');grid.replaceChildren();
     $('kit-'+key+'-period').textContent=period(data?.period);
     const link=safeURL(data?.url);if(link)$('kit-'+key+'-link').href=link;
     optional('kit-'+key+'-source',text(data?.source)?'Fuente: '+text(data.source):'');
+    if(key==='kick'&&data?.periods){renderKickComparison(grid,data);return;}
     for(const [field,[label,suffix='',kind='number']] of Object.entries(definitions[key])){
       const raw=data?.metrics?.[field],v=kind==='text'?text(raw):number(raw);if(v===null||v===''||(kind==='number'&&suffix===' %'&&v>100))continue;
       const item=el('div'),value=el('div'),caption=el('div');item.className='kit-metric';value.className='kit-value';caption.className='kit-metric-label';
