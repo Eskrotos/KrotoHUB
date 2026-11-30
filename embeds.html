@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eskrotos | Pruebas de embeds</title>
+<style>
+:root{color-scheme:dark;--bg:#101311;--panel:#1a201c;--line:#344039;--text:#f2f5f2;--muted:#aab6ae;--green:#53fc18}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:28px 18px 56px}h1{font-size:clamp(26px,4vw,38px);margin:0}h2{font-size:20px;margin:0}p{margin:8px 0 14px}a{color:var(--green);overflow-wrap:anywhere}small,.muted{color:var(--muted)}.eyebrow{color:var(--green);font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:750}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin:16px 0;min-width:0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.grid>.panel{margin:0}.row,.actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.row{justify-content:space-between}button{font:inherit;cursor:pointer;background:#26332a;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 13px}button.primary{background:var(--green);border-color:var(--green);color:#101311;font-weight:700}button:disabled{opacity:.5;cursor:not-allowed}.status{font-size:13px;color:var(--muted);overflow-wrap:anywhere}.ok{color:#79ff72}.warn{color:#f5d27b}.fail{color:#ff9494}.mount{min-width:0;overflow:hidden;margin-top:12px}.frame{width:100%;aspect-ratio:16/9;display:block;border:0;border-radius:8px;background:#0b0d0b}.discord-frame{display:block;border:0;width:100%;max-width:350px;height:500px;margin:auto}.media{display:block;width:100%;max-height:460px;aspect-ratio:16/9;background:#090b09;border-radius:8px}.report{white-space:pre-wrap;overflow-wrap:anywhere;max-height:400px;overflow:auto;background:#101311;padding:14px;border-radius:8px;font-size:12px}.check{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}.check button{font-size:12px;padding:6px 8px}.check button[aria-pressed=true]{border-color:var(--green);color:var(--green)}.media-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:12px 0}.media-item{padding:8px;text-align:left;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere}.media-item img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:5px}.media-item.selected{border-color:var(--green)}.discord-card{display:flex;gap:12px;align-items:center;padding:14px;background:#222335;border-radius:10px;margin:12px 0}.discord-card strong{font-size:18px}.discord-card a{margin-left:auto;color:white;background:#5865f2;padding:8px 10px;border-radius:6px;text-decoration:none}.discord-icon{display:grid;place-items:center;background:#5865f2;border-radius:12px;width:44px;height:44px;flex-shrink:0;font-weight:800}.social-placeholder{min-height:72px;display:grid;place-items:center;color:var(--muted);border:1px dashed var(--line);border-radius:8px}.tiktok-embed{margin:0 auto!important;min-width:0!important;max-width:100%!important}.twitter-timeline{display:block}details{margin-top:10px}summary{cursor:pointer}@media(max-width:680px){.grid{grid-template-columns:1fr}.panel{padding:14px}.discord-card{flex-wrap:wrap}.discord-card a{margin-left:0}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="eyebrow">Eskrotos · Desarrollo</div><h1>Diagnóstico de embeds y multimedia</h1><p class="muted">Pruebas reales desde GitHub Pages. Cada reproductor se carga bajo demanda, sin requerir una cuenta en nuestra web.</p><p>Origen: <code id="origin"></code> · <a href="./">Volver al diagnóstico de API de Kick</a></p></header>
+<section class="panel">
+<h2>Control de pruebas</h2>
+<p>Los eventos de carga de un iframe no demuestran que su contenido sea visible o reproducible. Marca el resultado que observas en cada sección.</p>
+<div class="actions"><button id="all" class="primary">Cargar todos los embeds y consultar datos</button><button id="copy">Copiar informe</button><button id="download">Guardar informe JSON</button></div>
+<p id="feedback" class="status" role="status" aria-live="polite"></p>
+</section>
+<section class="panel" id="kick">
+<div class="row"><h2>Kick · Directo</h2><a href="https://kick.com/eskrotos" target="_blank" rel="noopener noreferrer">Abrir canal</a></div>
+<p class="muted">Reproductor oficial. Si el canal está offline, comprueba que el reproductor informa de ello.</p>
+<button id="kick-load">Cargar directo</button><p class="status" id="kick-status" role="status">Pendiente.</p>
+<div class="mount" id="kick-mount"></div><div class="check" data-check="kick"></div>
+</section>
+<section class="panel" id="clips">
+<div class="row"><h2>Kick · Clips</h2><a href="https://kick.com/eskrotos/clips" target="_blank" rel="noopener noreferrer">Abrir clips</a></div>
+<p class="muted">Consulta una página de clips, comprueba el cursor de paginación y permite reproducir una muestra con HTML5. No se consultan detalles individuales.</p>
+<div class="actions"><button id="clips-load">Consultar clips</button><button id="clips-next" disabled>Probar siguiente página</button></div>
+<p class="status" id="clips-status" role="status">Pendiente.</p>
+<div class="media-list" id="clips-list"></div><div class="mount" id="clips-mount"></div><div class="check" data-check="clips"></div>
+</section>
+<section class="panel" id="vods">
+<div class="row"><h2>Kick · VODs</h2><a href="https://kick.com/eskrotos/videos" target="_blank" rel="noopener noreferrer">Abrir VODs</a></div>
+<p class="muted">Muestra las emisiones recientes finalizadas y públicas. Prueba los enlaces y, si es posible, la reproducción del archivo HLS. El reproductor HLS externo solo se carga si seleccionas un VOD que lo necesita.</p>
+<button id="vods-load">Consultar VODs</button><p class="status" id="vods-status" role="status">Pendiente.</p>
+<div class="media-list" id="vods-list"></div><div class="mount" id="vods-mount"></div><div class="check" data-check="vods"></div>
+</section>
+<div class="grid">
+<section class="panel" id="youtube"><div class="row"><h2>YouTube</h2><a href="https://www.youtube.com/@Eskrotos_0" target="_blank" rel="noopener noreferrer">@Eskrotos_0</a></div><p class="muted">Lista de videos subidos del canal; comprueba el selector de videos y la reproducción.</p><button id="youtube-load">Cargar playlist</button><p class="status" id="youtube-status" role="status">Pendiente.</p><div class="mount" id="youtube-mount"></div><div class="check" data-check="youtube"></div></section>
+<section class="panel" id="tiktok"><div class="row"><h2>TikTok</h2><a href="https://www.tiktok.com/@eskrotos_" target="_blank" rel="noopener noreferrer">@eskrotos_</a></div><p class="muted">Embed oficial del perfil del creador. Comprueba el perfil y el carrusel de videos.</p><button id="tiktok-load">Cargar perfil</button><p class="status" id="tiktok-status" role="status">Pendiente.</p><div class="mount" id="tiktok-mount"></div><div class="check" data-check="tiktok"></div></section>
+<section class="panel" id="twitter"><div class="row"><h2>X / Twitter</h2><a href="https://x.com/Eskrotos2" target="_blank" rel="noopener noreferrer">@Eskrotos2</a></div><p class="muted">Timeline oficial. Puede estar limitado por las políticas de X, el navegador o la sesión del visitante.</p><button id="twitter-load">Cargar publicaciones</button><p class="status" id="twitter-status" role="status">Pendiente.</p><div class="mount" id="twitter-mount"></div><div class="check" data-check="twitter"></div></section>
+<section class="panel" id="discord-widget"><div class="row"><h2>Discord · Widget</h2><a href="https://discord.gg/9ZsV3hrksk" target="_blank" rel="noopener noreferrer">Entrar al servidor</a></div><p class="muted">Widget oficial enviado por el administrador, con tema oscuro.</p><button id="discord-widget-load">Cargar widget</button><p class="status" id="discord-widget-status" role="status">Pendiente.</p><div class="mount" id="discord-widget-mount"></div><div class="check" data-check="discord-widget"></div></section>
+</div>
+<section class="panel" id="discord-api"><div class="row"><h2>Discord · API JSON y tarjeta propia</h2><a href="https://discord.com/api/guilds/1290842719702351922/widget.json" target="_blank" rel="noopener noreferrer">Abrir endpoint</a></div><p class="muted">Prueba CORS sin autenticación. La tarjeta utiliza únicamente el nombre del servidor, la cantidad de usuarios en línea y una invitación válida. No exportamos la lista de miembros ni de canales de voz.</p><button id="discord-api-load">Consultar JSON de Discord</button><p class="status" id="discord-api-status" role="status">Pendiente.</p><div class="mount" id="discord-api-mount"></div><div class="check" data-check="discord-api"></div></section>
+<section class="panel"><h2>Informe técnico</h2><p class="muted">Incluye respuestas HTTP, resultados de CORS, campos disponibles, reproducción multimedia y comprobaciones visuales. Los enlaces firmados y datos de miembros no se guardan.</p><details><summary>Ver JSON del informe</summary><pre class="report" id="report"></pre></details></section>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), BASE='https://kick.com/api/v2', SLUG='eskrotos', DISCORD='https://discord.com/api/guilds/1290842719702351922/widget.json';
+const state={version:1,origin:location.origin,started_at:new Date().toISOString(),tests:{}};
+const scripts=new Map();
+let nextCursor=null,clipBusy=false,clipsSeen=new Set(),hls=null,mediaSeq=0;
+$('origin').textContent=location.origin;
+function update(id,fields){state.tests[id]={...(state.tests[id]||{}),...fields};$('report').textContent=JSON.stringify(state,null,2);}
+function status(id,msg,cls=''){const el=$(id+'-status');el.textContent=msg;el.className='status '+cls;}
+function https(v){try{const u=new URL(v);return u.protocol==='https:'?u.href:null;}catch{return null;}}
+function validDiscordInvite(v){try{const u=new URL(v);return u.protocol==='https:'&&((u.hostname==='discord.gg'&&u.pathname.length>1)||(u.hostname==='discord.com'&&u.pathname.startsWith('/invite/')))?u.href:null;}catch{return null;}}
+function urlOrigin(v){try{return new URL(v).origin;}catch{return null;}}
+function loadScript(src){if(scripts.has(src))return scripts.get(src);const p=new Promise((resolve,reject)=>{const script=document.createElement('script');const timer=setTimeout(()=>{script.remove();reject(new Error('Tiempo de espera del script agotado'));},15000);script.src=src;script.async=true;script.onload=()=>{clearTimeout(timer);resolve();};script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('No se pudo cargar el script'));};document.head.append(script);});scripts.set(src,p);p.catch(()=>scripts.delete(src));return p;}
+function loadFrame(id,src,{discord=false}={}){
+ const mount=$(id+'-mount');if(mount.querySelector('iframe'))return;
+ const f=document.createElement('iframe');f.title=id==='kick'?'Directo de Eskrotos':id==='youtube'?'Playlist de Eskrotos':'Widget oficial de Discord';f.className=discord?'discord-frame':'frame';
+ if(discord){f.width='350';f.height='500';f.setAttribute('allowtransparency','true');f.setAttribute('sandbox','allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts');}
+ else{f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';}
+ f.addEventListener('load',()=>{status(id,'Evento load recibido. Comprueba el contenido visualmente.','warn');update(id,{iframe_load_event:true});});
+ f.addEventListener('error',()=>{status(id,'Error de carga del iframe.','fail');update(id,{iframe_error_event:true});});
+ update(id,{attempted:true,embed_url:src});status(id,'Cargando iframe…');f.src=src;mount.replaceChildren(f);$(id+'-load').disabled=true;
+}
+function loadKick(){loadFrame('kick','https://player.kick.com/eskrotos?autoplay=false');}
+function loadYouTube(){loadFrame('youtube','https://www.youtube.com/embed/videoseries?list=UUkFdjFRxLgMeQk7PMbZht1w');}
+function loadDiscordWidget(){loadFrame('discord-widget','https://discord.com/widget?id=1290842719702351922&theme=dark',{discord:true});}
+async function loadTikTok(){
+ const id='tiktok',btn=$(id+'-load');if(btn.disabled)return;btn.disabled=true;status(id,'Cargando script oficial…');update(id,{attempted:true});
+ const b=document.createElement('blockquote');b.className='tiktok-embed';b.setAttribute('cite','https://www.tiktok.com/@eskrotos_');b.dataset.uniqueId='eskrotos_';b.dataset.embedType='creator';b.style.maxWidth='100%';b.style.minWidth='0';const sec=document.createElement('section');const a=document.createElement('a');a.href='https://www.tiktok.com/@eskrotos_';a.target='_blank';a.rel='noopener noreferrer';a.textContent='@eskrotos_';sec.append(a);b.append(sec);$(id+'-mount').replaceChildren(b);
+ try{await loadScript('https://www.tiktok.com/embed.js');status(id,'Script cargado. Comprueba si se muestra el perfil.','warn');update(id,{script_loaded:true});}
+ catch(e){status(id,String(e),'fail');update(id,{script_loaded:false,error:String(e)});btn.disabled=false;}
+}
+async function loadTwitter(){
+ const id='twitter',btn=$(id+'-load');if(btn.disabled)return;btn.disabled=true;status(id,'Cargando widget oficial…');update(id,{attempted:true});
+ const a=document.createElement('a');a.className='twitter-timeline';a.href='https://twitter.com/Eskrotos2';a.dataset.theme='dark';a.dataset.height='500';a.textContent='Publicaciones de Eskrotos';$(id+'-mount').replaceChildren(a);
+ try{await loadScript('https://platform.twitter.com/widgets.js');if(window.twttr?.widgets?.load)window.twttr.widgets.load($(id+'-mount'));status(id,'Script cargado. Comprueba si aparecen publicaciones.','warn');update(id,{script_loaded:true});}
+ catch(e){status(id,String(e),'fail');update(id,{script_loaded:false,error:String(e)});btn.disabled=false;}
+}
+async function getJSON(url){
+ const started=performance.now(),controller=new AbortController();let timeout=false;
+ const timer=setTimeout(()=>{timeout=true;controller.abort();},15000);let meta={url,credentials:'omit'};
+ try{
+  const r=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal});meta={...meta,http_status:r.status,response_type:r.type,content_type:r.headers.get('content-type')};
+  if(!r.ok)return {meta:{...meta,outcome:'http_error',elapsed_ms:Math.round(performance.now()-started)},data:null};
+  try{const data=await r.json();return {meta:{...meta,outcome:'json_ok',elapsed_ms:Math.round(performance.now()-started)},data};}catch(e){return {meta:{...meta,outcome:timeout?'timeout':'invalid_json',elapsed_ms:Math.round(performance.now()-started)},data:null};}
+ }catch(e){return {meta:{...meta,outcome:timeout?'timeout':'network_or_cors',error:String(e),elapsed_ms:Math.round(performance.now()-started)},data:null};}finally{clearTimeout(timer);}
+}
+function apiMessage(m){return m.outcome==='json_ok'?'HTTP '+m.http_status+' · JSON accesible · '+m.elapsed_ms+' ms':m.outcome==='http_error'?'HTTP '+m.http_status:m.outcome==='network_or_cors'?'Error de red o CORS (revisar consola)':m.outcome==='timeout'?'Tiempo agotado':'Respuesta no JSON';}
+async function loadDiscordAPI(){
+ const id='discord-api',btn=$(id+'-load');if(btn.disabled)return;btn.disabled=true;status(id,'Consultando widget.json…');
+ try{
+  const {meta,data}=await getJSON(DISCORD);update(id,{api:meta});status(id,apiMessage(meta),meta.outcome==='json_ok'?'ok':'fail');if(meta.outcome!=='json_ok'||!data||typeof data!=='object')return;
+  const name=typeof data.name==='string'?data.name:'Comunidad de Eskro';const online=Number.isFinite(data.presence_count)?data.presence_count:null;
+  const invite=validDiscordInvite(data.instant_invite)||'https://discord.gg/9ZsV3hrksk';
+  update(id,{fields:{id:typeof data.id==='string'?data.id:null,name,presence_count:online,instant_invite_available:!!validDiscordInvite(data.instant_invite),keys:Object.keys(data)}});
+  const card=document.createElement('div');card.className='discord-card';const icon=document.createElement('div');icon.className='discord-icon';icon.textContent='DC';const text=document.createElement('div');const title=document.createElement('strong');title.textContent=name;const sub=document.createElement('div');sub.className='muted';sub.textContent=online===null?'Actividad no disponible':online.toLocaleString('es-UY')+' en línea';text.append(title,sub);const link=document.createElement('a');link.href=invite;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Unirme';card.append(icon,text,link);$(id+'-mount').replaceChildren(card);
+ }finally{btn.disabled=false;}
+}
+function addMediaCard(list,title,img,detail,callback){
+ const b=document.createElement('button');b.className='media-item';b.type='button';const safe=https(img);if(safe){const i=document.createElement('img');i.src=safe;i.alt='';i.loading='lazy';i.onerror=()=>i.remove();b.append(i);}
+ const t=document.createElement('strong');t.textContent=title;const d=document.createElement('small');d.textContent=detail;b.append(t,d);b.addEventListener('click',()=>{for(const e of list.children)e.classList.remove('selected');b.classList.add('selected');callback();});list.append(b);
+}
+function stopMedia(id){const v=$(id+'-mount').querySelector('video');if(v){v.pause();v.removeAttribute('src');v.load();}$(id+'-mount').replaceChildren();}
+function player(id,src,title,link,forceHLS=false){
+ const seq=++mediaSeq;
+ if(id==='vods'&&hls){hls.destroy();hls=null;}
+ stopMedia(id);const mount=$(id+'-mount');const safe=https(src);const name=document.createElement('p');name.textContent=title;mount.append(name);
+ if(link){const a=document.createElement('a');a.href=link;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Abrir en Kick';mount.append(a);}
+ if(!safe){status(id,'No se encontró una URL de reproducción HTTPS.','warn');update(id,{media:{title,outcome:'missing_url'}});return;}
+ const v=document.createElement('video');v.controls=true;v.playsInline=true;v.preload='metadata';v.className='media';mount.append(v);
+ const media={title,media_origin:urlOrigin(safe),outcome:'loading'};
+ const save=(fields)=>{if(!mount.contains(v))return;Object.assign(media,fields);update(id,{media:{...media}});};
+ save({});
+ v.addEventListener('loadedmetadata',()=>{save({metadata_loaded:true,duration_seconds:Number.isFinite(v.duration)?v.duration:null});status(id,'Metadatos de video disponibles. Pulsa reproducir.','ok');});
+ v.addEventListener('playing',()=>{save({outcome:'playing',playing_event:true});status(id,'Reproducción iniciada. Comprueba imagen y sonido.','ok');});
+ v.addEventListener('error',()=>{save({outcome:'media_error',media_error_code:v.error?.code||null});status(id,'Error del reproductor. Prueba el enlace de Kick.','fail');});
+ const isHLS=forceHLS||/\.m3u8(?:$|[?#])/i.test(safe);
+ if(!isHLS||v.canPlayType('application/vnd.apple.mpegurl')){v.src=safe;return;}
+ status(id,'Cargando HLS.js para este VOD…');
+ loadScript('https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js').then(()=>{
+  if(seq!==mediaSeq||!mount.contains(v))return;
+  if(!window.Hls?.isSupported()){save({outcome:'hls_unsupported'});status(id,'El navegador no admite esta reproducción HLS.','warn');return;}
+  hls=new window.Hls();hls.on(window.Hls.Events.ERROR,(_,data)=>{if(data.fatal){save({outcome:'hls_error',hls_error_type:data.type,hls_error_details:data.details});status(id,'Error HLS: '+data.details,'fail');hls?.destroy();hls=null;}});hls.loadSource(safe);hls.attachMedia(v);
+ }).catch(e=>{save({outcome:'hls_script_error',error:String(e)});status(id,'No se pudo cargar el reproductor HLS.','fail');});
+}
+async function loadClips(next=false){
+ if(clipBusy)return;clipBusy=true;$('clips-load').disabled=true;$('clips-next').disabled=true;const id='clips';const cursor=next?nextCursor:null;
+ if(!next){nextCursor=null;clipsSeen=new Set();$('clips-list').replaceChildren();stopMedia(id);}
+ try{
+  const url=new URL(BASE+'/channels/'+SLUG+'/clips');if(cursor)url.searchParams.set('cursor',cursor);status(id,'Consultando '+(next?'siguiente página':'clips')+'…');
+  const {meta,data}=await getJSON(url.href);
+  // The opaque cursor is not needed in the exported report.
+  meta.url=BASE+'/channels/'+SLUG+'/clips'+(next?'?cursor=[omitido]':'');
+  const items=Array.isArray(data?.clips)?data.clips:[];
+  const fresh=items.filter(c=>c&&typeof c.id==='string'&&!clipsSeen.has(c.id));for(const c of items){if(c?.id)clipsSeen.add(c.id);}
+  const page={...meta,count:items.length,unique_new:fresh.length,has_next_cursor:typeof data?.nextCursor==='string'&&!!data.nextCursor,cursor_changed:!!data?.nextCursor&&data.nextCursor!==cursor,sample_keys:items[0]?Object.keys(items[0]):[]};
+  const pages=next?[...(state.tests[id]?.pages||[]),page]:[page];update(id,{pages,unique_total:clipsSeen.size});
+  if(meta.outcome!=='json_ok'){status(id,apiMessage(meta),'fail');return;}
+  nextCursor=typeof data?.nextCursor==='string'&&data.nextCursor!==cursor?data.nextCursor:null;
+  const list=$('clips-list');const sample=(next?fresh:items).slice(0,6);
+  for(const c of sample){const title=c.title||'Clip sin título';addMediaCard(list,title,c.thumbnail_url,[c.creator?.username,c.views!=null?c.views+' vistas':null,c.duration!=null?c.duration+' s':null].filter(Boolean).join(' · '),()=>player(id,c.clip_url||c.video_url,title,c.id?'https://kick.com/eskrotos?clip='+encodeURIComponent(c.id):null));}
+  status(id,apiMessage(meta)+' · '+items.length+' clips · '+fresh.length+' nuevos'+(next&&!fresh.length?' · No se confirmó avance del cursor.':''),next&&!fresh.length?'warn':'ok');
+ }finally{clipBusy=false;$('clips-load').disabled=false;$('clips-next').disabled=!nextCursor;}
+}
+async function loadVods(){
+ const id='vods',btn=$(id+'-load');if(btn.disabled)return;btn.disabled=true;status(id,'Consultando emisiones…');
+ try{
+  const {meta,data}=await getJSON(BASE+'/channels/'+SLUG+'/videos');const items=Array.isArray(data)?data:[];
+  // Exclude active streams and entries explicitly private, pruned or deleted.
+  const available=items.filter(v=>v&&v.is_live!==true&&v.video&&v.video.is_private!==true&&v.video.is_pruned!==true&&!v.video.deleted_at&&Number(v.duration)>0);
+  update(id,{api:meta,received:items.length,eligible:available.length,sample_keys:items[0]?Object.keys(items[0]):[],video_keys:items[0]?.video?Object.keys(items[0].video):[]});
+  status(id,apiMessage(meta)+' · '+available.length+' emisiones elegibles',meta.outcome==='json_ok'?'ok':'fail');
+  if(meta.outcome!=='json_ok')return;
+  const list=$('vods-list');list.replaceChildren();
+  for(const v of available){const title=v.session_title||'Emisión anterior';const uuid=v.video?.uuid;const link=typeof uuid==='string'?'https://kick.com/eskrotos/videos/'+encodeURIComponent(uuid):null;addMediaCard(list,title,v.thumbnail?.src,v.created_at||'',()=>player(id,v.source,title,link,true));}
+ }finally{btn.disabled=false;}
+}
+const actions={kick:loadKick,clips:()=>loadClips(false),vods:loadVods,youtube:loadYouTube,tiktok:loadTikTok,twitter:loadTwitter,'discord-widget':loadDiscordWidget,'discord-api':loadDiscordAPI};
+for(const [id,fn] of Object.entries(actions))$(id+'-load').addEventListener('click',fn);
+$('clips-next').addEventListener('click',()=>loadClips(true));
+$('all').addEventListener('click',async()=>{const btn=$('all');btn.disabled=true;$('feedback').textContent='Iniciando pruebas…';try{await Promise.allSettled(Object.values(actions).map(fn=>Promise.resolve().then(fn)));$('feedback').textContent='Pruebas iniciadas. Comprueba visualmente cada embed y selecciona los clips o VODs que quieras reproducir.';}finally{btn.disabled=false;}});
+for(const bar of document.querySelectorAll('[data-check]')){
+ const id=bar.dataset.check;const label=document.createElement('span');label.className='muted';label.textContent='Comprobación visual:';bar.append(label);
+ for(const [value,text] of [['works','Funciona'],['partial','Parcial'],['fails','No funciona'],['untested','Sin probar']]){const b=document.createElement('button');b.type='button';b.textContent=text;b.setAttribute('aria-pressed',value==='untested'?'true':'false');b.addEventListener('click',()=>{for(const c of bar.querySelectorAll('button'))c.setAttribute('aria-pressed','false');b.setAttribute('aria-pressed','true');update(id,{visual:value});});bar.append(b);}
+ update(id,{visual:'untested'});
+}
+function report(){return JSON.stringify({...state,exported_at:new Date().toISOString()},null,2);}
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(report());$('feedback').textContent='Informe copiado.';}catch{$('feedback').textContent='No se pudo acceder al portapapeles; usa Guardar informe JSON.';}});
+$('download').addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([report()],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='eskrotos-embeds-diagnostico.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+</script>
+</body>
+</html>
