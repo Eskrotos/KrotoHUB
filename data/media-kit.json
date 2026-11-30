@@ -212,9 +212,9 @@
   "contact": {
     "description": "Para propuestas de colaboración, prensa y patrocinios.",
     "form": {
-      "endpoint": null,
-      "turnstile_site_key": null
-    }
+  "endpoint": "https://eskrotos-contact.contacto-eskrotos.workers.dev/contact",
+  "turnstile_site_key": "0x4AAAAAAGZJG9Mg2tgsvs13"
+}
   },
   "documents": {
     "kick": {
