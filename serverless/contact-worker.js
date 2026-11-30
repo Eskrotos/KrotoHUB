@@ -118,7 +118,8 @@ export default {
     } catch { return error(503, origin, 'RATE_GLOBAL'); }
     // Do not log submissions or secrets. Disable every kind of Discord mention.
     const payload = {
-      username:'Media Kit de Eskrotos',
+      username:'Formulario de contacto Eskrotos HUB',
+      avatar_url:'https://cdn.discordapp.com/avatars/340251504822845442/cafb222820fb1f2c7c5c4456162bdb19.png?size=4096',
       allowed_mentions:{parse:[],users:[],roles:[],replied_user:false},
       embeds:[{
         title:'Nueva consulta comercial',
