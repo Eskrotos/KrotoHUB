@@ -1,20 +1,21 @@
 <!doctype html>
-<html lang="es-UY" class="theme-apple">
+<html lang="es-UY" class="theme-miranda">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#e2dedb">
   <meta name="description" content="Directos, clips, videos y comunidad de Eskrotos.">
   <title>Eskrotos · Inicio</title>
   <link rel="stylesheet" href="./assets/site.css">
   <link rel="stylesheet" href="./assets/theme-refero.css?v=1">
   <link rel="stylesheet" href="./assets/theme-apple.css?v=1">
+  <link rel="stylesheet" href="./assets/theme-miranda.css?v=1">
   <script>
     (()=>{const requested=new URLSearchParams(location.search).get('theme');
-    const theme=['apple','refero','classic'].includes(requested)?requested:'apple';
-    document.documentElement.classList.remove('theme-refero','theme-apple');
+    const theme=['miranda','apple','refero','classic'].includes(requested)?requested:'miranda';
+    document.documentElement.classList.remove('theme-refero','theme-apple','theme-miranda');
     if(theme!=='classic')document.documentElement.classList.add('theme-'+theme);
-    document.querySelector('meta[name="theme-color"]').content=theme==='apple'?'#000000':theme==='refero'?'#0e100f':'#101310';
+    document.querySelector('meta[name="theme-color"]').content=theme==='miranda'?'#e2dedb':theme==='apple'?'#000000':theme==='refero'?'#0e100f':'#101310';
     })();
   </script>
   <script>document.documentElement.classList.add('js','loading');window.setTimeout(()=>document.documentElement.classList.remove('loading','revealing'),3000);</script>
@@ -32,6 +33,11 @@
   <main class="shell" id="inicio">
     <noscript><p class="state-message">Activá JavaScript para ver la información actualizada de Eskrotos. Los enlaces a las redes siguen disponibles.</p></noscript>
     <section class="hero" aria-label="Perfil y directo">
+      <div class="paper-masthead miranda-only">
+        <div class="paper-edition"><span>Edición digital</span><span>Directos · Clips · Comunidad</span><span>Actualización en vivo</span></div>
+        <div class="paper-banner"><div class="paper-banner-word" aria-hidden="true">ESKROTOS</div></div>
+        <div class="paper-deck"><strong>El paraíso fiscal</strong><span>El diario de la comunidad de Eskro.</span></div>
+      </div>
       <div class="hero-intro refero-only">
         <span class="hero-ornament shape-green" aria-hidden="true"></span><span class="hero-ornament shape-orange" aria-hidden="true"></span><span class="hero-ornament shape-pink" aria-hidden="true"></span>
         <p class="hero-kicker">{ Bienvenido al paraíso fiscal }</p>
@@ -58,29 +64,30 @@
         <p class="section-status" id="channel-status" role="status" aria-live="polite"></p>
       </div>
       <div class="hero-player">
+        <p class="paper-lead-label miranda-only">01 / La primera plana · Kick</p>
         <div class="live-stage" id="live-stage"><div class="stage-placeholder"><strong>Kick</strong><span>Consultando disponibilidad del directo…</span></div></div>
         <div class="stream-caption"><div><p class="stream-title" id="stream-title">Directo de Eskrotos</p><p class="muted small" id="stream-detail">El contenido se actualiza automáticamente.</p></div><a class="button" href="https://kick.com/eskrotos" target="_blank" rel="noopener noreferrer">Ver en Kick ↗</a></div>
       </div>
     </section>
     <section class="section" id="clips" aria-labelledby="clips-title">
-      <div class="section-head"><div><p class="section-kicker refero-only">{ Los mejores momentos }</p><h2 id="clips-title">Momentos de Eskro</h2><p class="muted small">Clips del canal en orden aleatorio.</p></div><div class="controls"><button id="clips-prev" class="icon-button" aria-label="Clips anteriores">‹</button><button id="clips-next" class="icon-button" aria-label="Clips siguientes">›</button></div></div>
+      <div class="section-head"><div><p class="section-kicker refero-only">{ Los mejores momentos }</p><div class="paper-section-label miranda-only"><span class="edition-mark">02</span><span>Archivo de momentos</span></div><h2 id="clips-title">Momentos de Eskro</h2><p class="muted small">Clips del canal en orden aleatorio.</p></div><div class="controls"><button id="clips-prev" class="icon-button" aria-label="Clips anteriores">‹</button><button id="clips-next" class="icon-button" aria-label="Clips siguientes">›</button></div></div>
       <div class="carousel" id="clips-list" aria-label="Carrusel de clips"><p class="state-message">Cargando clips…</p></div>
       <p class="section-status" id="clips-status" role="status"></p>
     </section>
     <section class="section" id="vods" aria-labelledby="vods-title">
-      <div class="section-head"><div><p class="section-kicker refero-only">{ Por si te lo perdiste }</p><h2 id="vods-title">Emisiones anteriores</h2><p class="muted small">VODs públicos disponibles de los últimos 7 días.</p></div><a class="button" href="https://kick.com/eskrotos/videos" target="_blank" rel="noopener noreferrer">Ver en Kick ↗</a></div>
+      <div class="section-head"><div><p class="section-kicker refero-only">{ Por si te lo perdiste }</p><div class="paper-section-label miranda-only"><span class="edition-mark">03</span><span>Hemeroteca</span></div><h2 id="vods-title">Emisiones anteriores</h2><p class="muted small">VODs públicos disponibles de los últimos 7 días.</p></div><a class="button" href="https://kick.com/eskrotos/videos" target="_blank" rel="noopener noreferrer">Ver en Kick ↗</a></div>
       <div class="media-grid" id="vods-list"><p class="state-message">Cargando emisiones…</p></div>
       <p class="section-status" id="vods-status" role="status"></p>
     </section>
     <section class="section" id="videos" aria-labelledby="videos-title">
-      <div class="section-head"><div><p class="section-kicker refero-only">{ Más allá de Kick }</p><h2 id="videos-title">Más contenido</h2><p class="muted small">Videos y publicaciones de Eskro fuera de Kick.</p></div></div>
+      <div class="section-head"><div><p class="section-kicker refero-only">{ Más allá de Kick }</p><div class="paper-section-label miranda-only"><span class="edition-mark">04</span><span>Fuera de Kick</span></div><h2 id="videos-title">Más contenido</h2><p class="muted small">Videos y publicaciones de Eskro fuera de Kick.</p></div></div>
       <div class="social-grid">
         <article class="panel" id="youtube-card"><div class="panel-head"><h3>YouTube</h3><a class="button" href="https://www.youtube.com/@Eskrotos_0/videos" target="_blank" rel="noopener noreferrer">Ver canal ↗</a></div><p class="muted small">Videos normales, sin Shorts ni directos.</p><div class="embed-mount" id="youtube-mount"><div class="embed-placeholder">Los videos se cargarán al acercarte a esta sección.</div></div></article>
         <article class="panel" id="tiktok-card"><div class="panel-head"><h3>TikTok</h3><a class="button" href="https://www.tiktok.com/@eskrotos_" target="_blank" rel="noopener noreferrer">Ver perfil ↗</a></div><div class="embed-mount" id="tiktok-mount"><div class="embed-placeholder">Cargando perfil cuando sea visible.</div></div></article>
       </div>
     </section>
     <section class="section" id="comunidad" aria-labelledby="comunidad-title">
-      <div class="section-head"><div><p class="section-kicker refero-only">{ El paraíso fiscal }</p><h2 id="comunidad-title">La comunidad</h2><p class="muted small">Gracias a quienes acompañan los directos.</p></div></div>
+      <div class="section-head"><div><p class="section-kicker refero-only">{ El paraíso fiscal }</p><div class="paper-section-label miranda-only"><span class="edition-mark">05</span><span>La comunidad</span></div><h2 id="comunidad-title">La comunidad</h2><p class="muted small">Gracias a quienes acompañan los directos.</p></div></div>
       <div class="community">
         <article class="panel" id="rank-panel">
           <div class="panel-head"><h3>Top regaladores de subs</h3><div class="tabs" id="rank-tabs" aria-label="Período del ranking"><button class="tab" data-period="gifts" aria-pressed="true">Histórico</button><button class="tab" data-period="gifts_month" aria-pressed="false">Mensual</button><button class="tab" data-period="gifts_week" aria-pressed="false">Semanal</button></div></div>
@@ -99,7 +106,7 @@
       </div>
     </section>
   </main>
-  <footer class="footer"><div class="shell footer-inner"><span>Eskrotos · Versión de desarrollo</span><span><a href="./diagnostico.html">Diagnóstico de API</a> · <a href="./embeds.html">Pruebas de embeds</a></span><nav class="theme-picker" aria-label="Comparar propuestas de diseño"><span class="theme-label">Diseño de prueba</span><a class="button" data-theme-link="apple" href="?theme=apple">Apple</a><a class="button" data-theme-link="refero" href="?theme=refero">GSAP / Refero</a><a class="button" data-theme-link="classic" href="?theme=classic">Clásico</a><div class="font-preview-controls refero-only"><label class="button" for="font-preview">Probar TF2 Build local</label><input id="font-preview" type="file" accept=".ttf,.otf,.woff,.woff2" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"><span class="font-status" id="font-status" role="status">Comprobando disponibilidad de la fuente…</span></div></nav></div></footer>
+  <footer class="footer"><div class="shell footer-inner"><span>Eskrotos · Versión de desarrollo</span><span><a href="./diagnostico.html">Diagnóstico de API</a> · <a href="./embeds.html">Pruebas de embeds</a></span><nav class="theme-picker" aria-label="Comparar propuestas de diseño"><span class="theme-label">Diseño de prueba</span><a class="button" data-theme-link="miranda" href="?theme=miranda">Miranda / Diario</a><a class="button" data-theme-link="apple" href="?theme=apple">Apple</a><a class="button" data-theme-link="refero" href="?theme=refero">GSAP / Refero</a><a class="button" data-theme-link="classic" href="?theme=classic">Clásico</a><div class="font-preview-controls refero-only"><label class="button" for="font-preview">Probar TF2 Build local</label><input id="font-preview" type="file" accept=".ttf,.otf,.woff,.woff2" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"><span class="font-status" id="font-status" role="status">Comprobando disponibilidad de la fuente…</span></div></nav></div></footer>
   <dialog id="player-dialog" aria-labelledby="player-title">
     <div class="dialog-head"><h2 id="player-title">Reproducción</h2><button id="player-close" class="icon-button" aria-label="Cerrar reproductor">×</button></div>
     <div class="video-mount" id="video-mount"></div>
