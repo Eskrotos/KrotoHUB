@@ -40,7 +40,7 @@
 <div class="grid">
 <section class="panel" id="youtube"><div class="row"><h2>YouTube</h2><a href="https://www.youtube.com/@Eskrotos_0" target="_blank" rel="noopener noreferrer">@Eskrotos_0</a></div><p class="muted">Prueba dos listas sin Shorts: videos largos y directos.</p><div class="actions"><button id="youtube-load">Videos largos</button><button id="youtube-live">Directos de YouTube</button></div><p class="status" id="youtube-status" role="status">Pendiente.</p><div class="mount" id="youtube-mount"></div><div class="check" data-check="youtube"></div></section>
 <section class="panel" id="tiktok"><div class="row"><h2>TikTok</h2><a href="https://www.tiktok.com/@eskrotos_" target="_blank" rel="noopener noreferrer">@eskrotos_</a></div><p class="muted">Embed oficial del perfil del creador. Comprueba el perfil y el carrusel de videos.</p><button id="tiktok-load">Cargar perfil</button><p class="status" id="tiktok-status" role="status">Pendiente.</p><div class="mount" id="tiktok-mount"></div><div class="check" data-check="tiktok"></div></section>
-<section class="panel" id="twitter"><div class="row"><h2>X / Twitter</h2><a href="https://x.com/Eskrotos2" target="_blank" rel="noopener noreferrer">@Eskrotos2</a></div><p class="muted">Nuevo intento con la API oficial del widget. Si falla, el enlace abre X en otra pestaña.</p><button id="twitter-load">Cargar publicaciones</button><p class="status" id="twitter-status" role="status">Pendiente.</p><div class="mount" id="twitter-mount"></div><div class="check" data-check="twitter"></div></section>
+<section class="panel" id="twitter"><div class="row"><h2>X / Twitter</h2><a href="https://x.com/Eskrotos2" target="_blank" rel="noopener noreferrer">@Eskrotos2</a></div><p class="muted">El timeline completo puede fallar por limitaciones de X. El perfil siempre abre en otra pestaña. También puedes probar una publicación pública individual.</p><button id="twitter-load">Cargar publicaciones</button><p class="status" id="twitter-status" role="status">Pendiente.</p><div class="mount" id="twitter-mount"></div><div class="check" data-check="twitter"></div><form id="x-post-form" style="margin-top:16px"><label for="x-post-url" class="muted">Publicación pública individual (opcional)</label><div class="actions"><input id="x-post-url" type="url" required placeholder="https://x.com/Eskrotos2/status/..." style="min-width:0;max-width:100%;flex:1;background:#101311;color:inherit;border:1px solid #344039;border-radius:8px;padding:9px 12px;font:inherit"><button id="x-post-load" type="submit">Probar publicación</button></div></form><p class="status" id="x-post-status" role="status">Sin probar.</p><div class="mount" id="x-post-mount"></div></section>
 <section class="panel" id="discord-widget"><div class="row"><h2>Discord · Widget</h2><a href="https://discord.gg/9ZsV3hrksk" target="_blank" rel="noopener noreferrer">Entrar al servidor</a></div><p class="muted">Widget oficial enviado por el administrador, con tema oscuro.</p><button id="discord-widget-load">Cargar widget</button><p class="status" id="discord-widget-status" role="status">Pendiente.</p><div class="mount" id="discord-widget-mount"></div><div class="check" data-check="discord-widget"></div></section>
 </div>
 <section class="panel" id="discord-api"><div class="row"><h2>Discord · API JSON y tarjeta propia</h2><a href="https://discord.com/api/guilds/1290842719702351922/widget.json" target="_blank" rel="noopener noreferrer">Abrir endpoint</a></div><p class="muted">Prueba CORS sin autenticación. La tarjeta utiliza el nombre, usuarios en línea, invitación e icono real del servidor si la API de invitaciones lo permite. No exportamos la lista de miembros ni de canales de voz.</p><button id="discord-api-load">Consultar JSON de Discord</button><p class="status" id="discord-api-status" role="status">Pendiente.</p><div class="mount" id="discord-api-mount"></div><div class="check" data-check="discord-api"></div></section>
@@ -107,6 +107,37 @@ async function loadTwitter(){
  }catch(e){target.remove();status(id,'Timeline no disponible. El enlace abre X en otra pestaña.','warn');update(id,{timeline_created:false,error:String(e),fallback_new_tab:true});btn.disabled=false;}
  finally{clearTimeout(timer);}
 }
+$('x-post-form').addEventListener('submit',async event=>{
+ event.preventDefault();const id='x-post',btn=$(id+'-load'),mount=$(id+'-mount');
+ if(btn.disabled)return;
+ let url,postId;
+ try{
+  url=new URL($('x-post-url').value.trim());
+  if(url.protocol!=='https:'||!['x.com','www.x.com','twitter.com','www.twitter.com'].includes(url.hostname))throw Error();
+  const match=url.pathname.match(/^\/Eskrotos2\/status\/(\d+)\/?$/i);
+  if(!match)throw Error();postId=match[1];
+ }catch{status(id,'Introduce una URL pública de una publicación de @Eskrotos2.','warn');return;}
+ btn.disabled=true;mount.replaceChildren();
+ const link=document.createElement('a');link.href='https://x.com/Eskrotos2/status/'+postId;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Ver publicación en X ↗';mount.append(link);
+ const target=document.createElement('div');mount.append(target);
+ status(id,'Cargando publicación individual…');update(id,{attempted:true,post_id:postId,embed_created:false});let timeout;
+ try{
+  await loadScript('https://platform.twitter.com/widgets.js');
+  const api=await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(new Error('API de widgets no disponible')),8000);
+   const ready=v=>{clearTimeout(timer);resolve(v);};
+   if(window.twttr?.widgets?.createTweet)ready(window.twttr);
+   else if(window.twttr?.ready)window.twttr.ready(ready);
+   else{clearTimeout(timer);reject(new Error('API de widgets no disponible'));}
+  });
+  if(!api?.widgets?.createTweet)throw Error('createTweet no disponible');
+  const widget=await Promise.race([api.widgets.createTweet(postId,target,{theme:'dark',dnt:true}),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('La publicación no respondió')),12000);})]);
+  if(!widget&&!target.querySelector('iframe'))throw Error('No se recibió el embed');
+  status(id,'Embed creado. Comprueba visualmente la publicación.','warn');update(id,{embed_created:true});
+ }catch(e){target.remove();status(id,'Embed individual no disponible. Usa el enlace a X.','warn');update(id,{embed_created:false,error:String(e)});}
+ finally{clearTimeout(timeout);btn.disabled=false;}
+});
+
 async function getJSON(url){
  const started=performance.now(),controller=new AbortController();let timeout=false;
  const timer=setTimeout(()=>{timeout=true;controller.abort();},15000);let meta={url,credentials:'omit'};
