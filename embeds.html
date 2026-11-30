@@ -40,7 +40,7 @@
 <div class="grid">
 <section class="panel" id="youtube"><div class="row"><h2>YouTube</h2><a href="https://www.youtube.com/@Eskrotos_0" target="_blank" rel="noopener noreferrer">@Eskrotos_0</a></div><p class="muted">Prueba dos listas sin Shorts: videos largos y directos.</p><div class="actions"><button id="youtube-load">Videos largos</button><button id="youtube-live">Directos de YouTube</button></div><p class="status" id="youtube-status" role="status">Pendiente.</p><div class="mount" id="youtube-mount"></div><div class="check" data-check="youtube"></div></section>
 <section class="panel" id="tiktok"><div class="row"><h2>TikTok</h2><a href="https://www.tiktok.com/@eskrotos_" target="_blank" rel="noopener noreferrer">@eskrotos_</a></div><p class="muted">Embed oficial del perfil del creador. Comprueba el perfil y el carrusel de videos.</p><button id="tiktok-load">Cargar perfil</button><p class="status" id="tiktok-status" role="status">Pendiente.</p><div class="mount" id="tiktok-mount"></div><div class="check" data-check="tiktok"></div></section>
-<section class="panel" id="twitter"><div class="row"><h2>X / Twitter</h2><a href="https://x.com/Eskrotos2" target="_blank" rel="noopener noreferrer">@Eskrotos2</a></div><p class="muted">El timeline completo puede fallar por limitaciones de X. El perfil siempre abre en otra pestaña. También puedes probar una publicación pública individual.</p><button id="twitter-load">Cargar publicaciones</button><p class="status" id="twitter-status" role="status">Pendiente.</p><div class="mount" id="twitter-mount"></div><div class="check" data-check="twitter"></div><form id="x-post-form" style="margin-top:16px"><label for="x-post-url" class="muted">Publicación pública individual (opcional)</label><div class="actions"><input id="x-post-url" type="url" required placeholder="https://x.com/Eskrotos2/status/..." style="min-width:0;max-width:100%;flex:1;background:#101311;color:inherit;border:1px solid #344039;border-radius:8px;padding:9px 12px;font:inherit"><button id="x-post-load" type="submit">Probar publicación</button></div></form><p class="status" id="x-post-status" role="status">Sin probar.</p><div class="mount" id="x-post-mount"></div></section>
+<section class="panel" id="twitter"><div class="row"><h2>X / Twitter</h2><a href="https://x.com/Eskrotos2" target="_blank" rel="noopener noreferrer">@Eskrotos2</a></div><p class="muted">Prueba el timeline y el botón oficial de seguimiento con platform.x.com. El perfil siempre abre en otra pestaña. También puedes probar una publicación pública individual.</p><button id="twitter-load">Cargar publicaciones (platform.x.com)</button><p class="status" id="twitter-status" role="status">Pendiente.</p><div class="mount" id="twitter-mount"></div><div class="check" data-check="twitter"></div><div style="margin-top:16px"><h3 style="margin:0 0 8px;font-size:16px">Botón oficial de seguimiento</h3><button id="x-follow-load">Probar Follow @Eskrotos2</button><p class="status" id="x-follow-status" role="status">Sin probar.</p><div class="mount" id="x-follow-mount"></div><div class="check" data-check="x-follow"></div></div><form id="x-post-form" style="margin-top:16px"><label for="x-post-url" class="muted">Publicación pública individual (opcional)</label><div class="actions"><input id="x-post-url" type="url" required placeholder="https://x.com/Eskrotos2/status/..." style="min-width:0;max-width:100%;flex:1;background:#101311;color:inherit;border:1px solid #344039;border-radius:8px;padding:9px 12px;font:inherit"><button id="x-post-load" type="submit">Probar publicación</button></div></form><p class="status" id="x-post-status" role="status">Sin probar.</p><div class="mount" id="x-post-mount"></div></section>
 <section class="panel" id="discord-widget"><div class="row"><h2>Discord · Widget</h2><a href="https://discord.gg/9ZsV3hrksk" target="_blank" rel="noopener noreferrer">Entrar al servidor</a></div><p class="muted">Widget oficial enviado por el administrador, con tema oscuro.</p><button id="discord-widget-load">Cargar widget</button><p class="status" id="discord-widget-status" role="status">Pendiente.</p><div class="mount" id="discord-widget-mount"></div><div class="check" data-check="discord-widget"></div></section>
 </div>
 <section class="panel" id="discord-api"><div class="row"><h2>Discord · API JSON y tarjeta propia</h2><a href="https://discord.com/api/guilds/1290842719702351922/widget.json" target="_blank" rel="noopener noreferrer">Abrir endpoint</a></div><p class="muted">Prueba CORS sin autenticación. La tarjeta utiliza el nombre, usuarios en línea, invitación e icono real del servidor si la API de invitaciones lo permite. No exportamos la lista de miembros ni de canales de voz.</p><button id="discord-api-load">Consultar JSON de Discord</button><p class="status" id="discord-api-status" role="status">Pendiente.</p><div class="mount" id="discord-api-mount"></div><div class="check" data-check="discord-api"></div></section>
@@ -49,7 +49,7 @@
 <script>
 'use strict';
 const $=id=>document.getElementById(id), BASE='https://kick.com/api/v2', SLUG='eskrotos', DISCORD='https://discord.com/api/guilds/1290842719702351922/widget.json';
-const state={version:3,origin:location.origin,started_at:new Date().toISOString(),tests:{}};
+const state={version:4,origin:location.origin,started_at:new Date().toISOString(),tests:{}};
 const scripts=new Map();
 let nextCursor=null,clipBusy=false,clipsSeen=new Set();
 const hlsPlayers=new Map();
@@ -59,7 +59,7 @@ function status(id,msg,cls=''){const el=$(id+'-status');el.textContent=msg;el.cl
 function https(v){try{const u=new URL(v);return u.protocol==='https:'?u.href:null;}catch{return null;}}
 function validDiscordInvite(v){try{const u=new URL(v);return u.protocol==='https:'&&((u.hostname==='discord.gg'&&u.pathname.length>1)||(u.hostname==='discord.com'&&u.pathname.startsWith('/invite/')))?u.href:null;}catch{return null;}}
 function urlOrigin(v){try{return new URL(v).origin;}catch{return null;}}
-function loadScript(src){if(scripts.has(src))return scripts.get(src);const p=new Promise((resolve,reject)=>{const script=document.createElement('script');const timer=setTimeout(()=>{script.remove();reject(new Error('Tiempo de espera del script agotado'));},15000);script.src=src;script.async=true;script.onload=()=>{clearTimeout(timer);resolve();};script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('No se pudo cargar el script'));};document.head.append(script);});scripts.set(src,p);p.catch(()=>scripts.delete(src));return p;}
+function loadScript(src){if(scripts.has(src))return scripts.get(src);const p=new Promise((resolve,reject)=>{const script=document.createElement('script');const timer=setTimeout(()=>{script.remove();reject(new Error('Tiempo de espera del script agotado'));},15000);script.src=src;script.async=true;if(src==='https://platform.x.com/widgets.js')script.charset='utf-8';script.onload=()=>{clearTimeout(timer);resolve();};script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('No se pudo cargar el script'));};document.head.append(script);});scripts.set(src,p);p.catch(()=>scripts.delete(src));return p;}
 function loadFrame(id,src,{discord=false,replaceExisting=false}={}){
  const mount=$(id+'-mount');if(!replaceExisting&&mount.querySelector('iframe'))return;
  const f=document.createElement('iframe');f.title=id==='kick'?'Directo de Eskrotos':id==='youtube'?'Playlist de Eskrotos':'Widget oficial de Discord';f.className=discord?'discord-frame':'frame';
@@ -84,15 +84,47 @@ async function loadTikTok(){
  try{await loadScript('https://www.tiktok.com/embed.js');status(id,'Script cargado. Comprueba si se muestra el perfil.','warn');update(id,{script_loaded:true});}
  catch(e){status(id,String(e),'fail');update(id,{script_loaded:false,error:String(e)});btn.disabled=false;}
 }
+async function loadXFollow(){
+ const id='x-follow',btn=$(id+'-load'),mount=$(id+'-mount');
+ if(btn.disabled)return;
+ btn.disabled=true;mount.replaceChildren();
+ const a=document.createElement('a');
+ a.href='https://x.com/Eskrotos2?ref_src=twsrc%5Etfw';
+ a.className='twitter-follow-button';a.dataset.showCount='false';
+ a.target='_blank';a.rel='noopener noreferrer';a.textContent='Follow @Eskrotos2';
+ mount.append(a);
+ const fallback=document.createElement('a');fallback.href='https://x.com/Eskrotos2';fallback.target='_blank';fallback.rel='noopener noreferrer';fallback.textContent='Abrir perfil en X ↗';fallback.style.display='block';fallback.style.marginTop='8px';mount.append(fallback);
+ update(id,{attempted:true,script_url:'https://platform.x.com/widgets.js',button_rendered:false,fallback_new_tab:true});
+ status(id,'Cargando el botón oficial…');
+ let observer,timer;
+ try{
+  await loadScript('https://platform.x.com/widgets.js');
+  update(id,{script_loaded:true});
+  const rendered=await new Promise(resolve=>{
+   const finish=value=>{clearTimeout(timer);observer?.disconnect();resolve(value);};
+   const check=()=>{if(mount.querySelector('iframe'))finish(true);};
+   observer=new MutationObserver(check);observer.observe(mount,{childList:true,subtree:true});
+   timer=setTimeout(()=>finish(!!mount.querySelector('iframe')),12000);
+   if(window.twttr?.widgets?.load)window.twttr.widgets.load(mount);
+   else if(window.twttr?.ready)window.twttr.ready(api=>api.widgets?.load?.(mount));
+   check();
+  });
+  update(id,{button_rendered:rendered});
+  status(id,rendered?'Botón integrado. Comprueba visualmente que funciona.':'No se detectó el botón integrado. Se conserva el enlace al perfil.',rendered?'warn':'fail');
+  if(!rendered)btn.disabled=false;
+ }catch(e){status(id,'No se pudo cargar el widget; el perfil sigue disponible.','warn');update(id,{button_rendered:false,error:String(e)});btn.disabled=false;}
+ finally{observer?.disconnect();clearTimeout(timer);}
+}
+
 async function loadTwitter(){
  const id='twitter',btn=$(id+'-load');if(btn.disabled)return;btn.disabled=true;
  const mount=$(id+'-mount');mount.replaceChildren();
  const fallback=document.createElement('a');fallback.href='https://x.com/Eskrotos2';fallback.target='_blank';fallback.rel='noopener noreferrer';fallback.textContent='Ver publicaciones de Eskrotos en X ↗';mount.append(fallback);
  const target=document.createElement('div');target.className='mount';mount.append(target);
- status(id,'Cargando timeline oficial…');update(id,{attempted:true,timeline_created:false,fallback_new_tab:true});
+ status(id,'Cargando timeline oficial…');update(id,{attempted:true,timeline_created:false,fallback_new_tab:true,script_url:'https://platform.x.com/widgets.js'});
  let timer;
  try{
-  await loadScript('https://platform.twitter.com/widgets.js');update(id,{script_loaded:true});
+  await loadScript('https://platform.x.com/widgets.js');update(id,{script_loaded:true});
   const api=await new Promise((resolve,reject)=>{
    const limit=setTimeout(()=>reject(new Error('Widgets API no disponible')),8000);
    const ready=api=>{clearTimeout(limit);resolve(api);};
@@ -122,7 +154,7 @@ $('x-post-form').addEventListener('submit',async event=>{
  const target=document.createElement('div');mount.append(target);
  status(id,'Cargando publicación individual…');update(id,{attempted:true,post_id:postId,embed_created:false});let timeout;
  try{
-  await loadScript('https://platform.twitter.com/widgets.js');
+  await loadScript('https://platform.x.com/widgets.js');
   const api=await new Promise((resolve,reject)=>{
    const timer=setTimeout(()=>reject(new Error('API de widgets no disponible')),8000);
    const ready=v=>{clearTimeout(timer);resolve(v);};
@@ -318,7 +350,7 @@ async function loadVods(){
   for(const v of available){const title=v.session_title||'Emisión anterior';const uuid=v.video?.uuid;const link=typeof uuid==='string'?'https://kick.com/eskrotos/videos/'+encodeURIComponent(uuid):null;addMediaCard(list,title,v.thumbnail?.src,v.created_at||'',()=>player(id,v.source,title,link,true));}
  }finally{btn.disabled=false;}
 }
-const actions={kick:loadKick,clips:()=>loadClips(false),vods:loadVods,youtube:loadYouTube,tiktok:loadTikTok,twitter:loadTwitter,'discord-widget':loadDiscordWidget,'discord-api':loadDiscordAPI};
+const actions={kick:loadKick,clips:()=>loadClips(false),vods:loadVods,youtube:loadYouTube,tiktok:loadTikTok,twitter:loadTwitter,'x-follow':loadXFollow,'discord-widget':loadDiscordWidget,'discord-api':loadDiscordAPI};
 for(const [id,fn] of Object.entries(actions))$(id+'-load').addEventListener('click',fn);
 $('clips-next').addEventListener('click',()=>loadClips(true));
 $('all').addEventListener('click',async()=>{const btn=$('all');btn.disabled=true;$('feedback').textContent='Iniciando pruebas…';try{await Promise.allSettled(Object.values(actions).map(fn=>Promise.resolve().then(fn)));$('feedback').textContent='Pruebas iniciadas. Comprueba visualmente cada embed y selecciona los clips o VODs que quieras reproducir.';}finally{btn.disabled=false;}});
