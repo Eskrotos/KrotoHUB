@@ -1,0 +1,29 @@
+/* Private-by-design local import utility, visually consistent with the newspaper. */
+.updater{padding-bottom:36px}
+.updater-intro{padding:6px 0 24px}
+.updater-intro h1{font:700 clamp(36px,6.8vw,88px)/.95 var(--display);letter-spacing:-.055em;overflow-wrap:anywhere}
+.updater-intro>p{max-width:85ch;font-size:18px}
+.updater-intro .small{font-size:13px;line-height:1.5}
+.updater-form,.updater-review{padding:26px 0;border-top:3px double var(--text)}
+.updater-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.updater-platform{min-width:0}
+.updater-platform:first-child{border-right:1px solid var(--text);padding-right:28px}
+.updater h2{font:700 clamp(32px,5vw,58px)/1 var(--display);letter-spacing:-.04em;margin:0 0 15px}
+.updater label:not(.updater-confirm){display:block;font-weight:700;margin:16px 0 6px}
+.updater input[type=url],.updater input[type=file]{display:block;width:100%;min-width:0;padding:12px;border:1px solid var(--text);border-radius:2px;background:transparent;color:var(--text);font:400 15px/1.4 var(--font)}
+.updater input[type=file]::file-selector-button{font:inherit;padding:6px 10px;background:var(--text);color:var(--bg);border:0;border-radius:2px;margin-right:10px;cursor:pointer}
+.updater-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:20px}
+#update-status{flex:1;min-width:200px}
+#update-status[data-error=true]{color:#9c3212;font-weight:700}
+.updater-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;margin:20px 0}
+.updater-preview>section{min-width:0;padding:14px 0;border-top:1px solid var(--text)}
+.updater-preview>section h3{font:700 clamp(23px,3vw,32px)/1.1 var(--display);margin-bottom:10px}
+.updater-preview>p{grid-column:1/-1;font-size:13px}
+.updater-table{overflow-x:auto}
+.updater-table table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+.updater-table th,.updater-table td{border-bottom:1px solid #aaa29a;padding:8px 5px;text-align:right}
+.updater-table th{font-weight:400;text-align:left}
+.updater-table td{white-space:nowrap;font-weight:700}
+.updater-confirm{display:flex;align-items:flex-start;gap:8px;margin:20px 0 12px;max-width:75ch;font-size:15px}
+.updater-confirm input{accent-color:var(--accent);margin-top:3px}
+@media(max-width:750px){.updater-columns,.updater-preview{grid-template-columns:1fr;gap:16px}.updater-platform:first-child{border-right:0;border-bottom:1px solid var(--text);padding:0 0 20px}.updater-actions{align-items:flex-start;flex-direction:column}.updater-table table{font-size:12px}}
