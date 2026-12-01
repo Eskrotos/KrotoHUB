@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="./assets/site.css">
   <link rel="stylesheet" href="./assets/theme-miranda.css?v=4">
   <link rel="stylesheet" href="./assets/player-fit.css?v=1">
+  <link rel="stylesheet" href="./assets/live-chat.css?v=1">
   <script>document.documentElement.classList.add('js','loading');window.setTimeout(()=>document.documentElement.classList.remove('loading','revealing'),3000);</script>
   <script defer src="./assets/api.js?v=3"></script>
   <script defer src="./assets/navigation.js?v=1"></script>
@@ -23,7 +24,7 @@
   </div></header>
   <main class="shell" id="inicio">
     <noscript><p class="state-message">Activá JavaScript para ver la información actualizada de Eskrotos. Los enlaces a las redes siguen disponibles.</p></noscript>
-    <section class="hero" aria-label="Perfil y directo">
+    <section class="hero hero-with-chat" aria-label="Perfil, directo y chat">
       <div class="paper-masthead">
         <div class="paper-edition"><span>Edición digital</span><span>Directos · Clips · Comunidad</span><span>Actualizado en tiempo real</span></div>
         <div class="paper-banner"><div class="paper-banner-word" aria-hidden="true">ESKROTOS</div></div>
@@ -47,10 +48,22 @@
         </div>
         <p class="section-status" id="channel-status" role="status" aria-live="polite"></p>
       </div>
+      <div class="live-layout">
       <div class="hero-player">
         <div class="paper-section-label"><span class="edition-mark">01</span><span>Mi directo</span></div>
         <div class="live-stage" id="live-stage"><div class="stage-placeholder"><strong>Kick</strong><span>Consultando disponibilidad del directo…</span></div></div>
         <div class="stream-caption"><div><p class="stream-title" id="stream-title">Directo de Eskrotos</p><p class="muted small" id="stream-detail">El contenido se actualiza automáticamente.</p></div><a class="button" href="https://kick.com/eskrotos" target="_blank" rel="noopener noreferrer">Ver en Kick ↗</a></div>
+      </div>
+      <aside class="hero-chat" aria-labelledby="live-chat-title">
+        <div class="live-chat-heading">
+          <h3 id="live-chat-title">Chat de Kick</h3>
+          <a href="https://kick.com/popout/eskrotos/chat" target="_blank" rel="noopener noreferrer">Abrir chat ↗</a>
+        </div>
+        <div class="live-chat-frame">
+          <iframe src="https://kick.com/popout/eskrotos/chat" title="Chat oficial de Eskrotos en Kick" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        </div>
+        <p class="live-chat-note">Kick puede limitar el envío de mensajes desde sitios externos. Si no podés escribir, abrí el chat en una pestaña nueva.</p>
+      </aside>
       </div>
     </section>
     <section class="section" id="clips" aria-labelledby="clips-title">
