@@ -1,0 +1,91 @@
+/* Native Kick popout, isolated from the live player and clip modal. */
+.theme-miranda .hero.hero-with-chat {
+  grid-template-columns:minmax(0,1fr);
+  gap:20px;
+}
+.theme-miranda .hero-with-chat .paper-masthead {padding-bottom:0}
+.theme-miranda .hero-with-chat .identity {padding-right:0;border-right:0;min-width:0}
+.theme-miranda .live-layout {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(300px,32%);
+  gap:clamp(14px,1.7vw,24px);
+  align-items:stretch;
+  min-width:0;
+}
+.theme-miranda .hero-with-chat .hero-player {margin-left:0;min-width:0}
+.theme-miranda .hero-chat {
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  border-left:1px solid var(--text);
+  padding-left:clamp(12px,1.4vw,20px);
+}
+.theme-miranda .live-chat-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:6px 10px;
+  min-height:21px;
+  margin-bottom:12px;
+}
+.theme-miranda .live-chat-heading h3 {
+  font:400 12px/1.1 var(--font);
+  letter-spacing:.09em;
+  text-transform:uppercase;
+}
+.theme-miranda .live-chat-heading a {
+  font:400 13px/1.2 var(--font);
+  text-decoration:underline;
+  text-underline-offset:3px;
+  white-space:nowrap;
+}
+.theme-miranda .live-chat-frame {
+  flex:1 1 auto;
+  position:relative;
+  min-height:360px;
+  width:100%;
+  border:1px solid var(--text);
+  background:#151515;
+}
+.theme-miranda .live-chat-frame iframe {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  display:block;
+  border:0;
+}
+.theme-miranda .live-chat-note {
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.35;
+  margin:8px 0 0;
+}
+@media(min-width:1250px){
+  .theme-miranda .hero.hero-with-chat {
+    grid-template-columns:minmax(0,.76fr) minmax(0,3fr);
+    gap:clamp(18px,1.7vw,26px);
+  }
+  .theme-miranda .hero-with-chat .identity {
+    padding-right:clamp(12px,1.5vw,22px);
+    border-right:1px solid var(--text);
+  }
+  .theme-miranda .hero-with-chat .identity h1 {
+    font-size:clamp(33px,3.2vw,48px);
+  }
+}
+@media(max-width:800px){
+  .theme-miranda .live-layout {
+    grid-template-columns:minmax(0,1fr);
+    gap:20px;
+  }
+  .theme-miranda .hero-chat {
+    border-left:0;
+    padding-left:0;
+  }
+  .theme-miranda .live-chat-frame {
+    flex:none;
+    height:clamp(360px,55vh,520px);
+  }
+}

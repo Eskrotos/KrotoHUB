@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es-UY" class="theme-miranda">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#e2dedb">
+  <title>Actualizar Media Kit · KrotoHUB</title>
+  <link rel="stylesheet" href="./assets/site.css">
+  <link rel="stylesheet" href="./assets/theme-miranda.css?v=3">
+  <link rel="stylesheet" href="./assets/media-kit-updater.css?v=2">
+  <script defer src="./assets/navigation.js?v=1"></script>
+  <script defer src="./assets/media-kit-updater.js?v=2"></script>
+</head>
+<body>
+  <header class="topbar"><div class="shell topbar-inner">
+    <a class="wordmark" href="./" aria-label="Inicio de Eskrotos">ESKROTOS</a>
+    <nav class="nav" aria-label="Navegación"><a href="./">Inicio</a><a href="./news.html">Noticias</a><a href="./media-kit.html">Media Kit</a><a href="./actualizar-media-kit.html" aria-current="page">Actualizar</a></nav>
+    <a class="button" href="./media-kit.html">Volver al Media Kit ↗</a>
+  </div></header>
+  <main class="shell updater">
+    <div class="paper-masthead">
+      <div class="paper-edition"><span>Edición profesional</span><span>Herramientas de actualización</span><span>Entorno de pruebas</span></div>
+      <div class="paper-banner"><div class="paper-banner-word" aria-hidden="true">ESKROTOS</div></div>
+      <div class="paper-deck"><strong>El paraíso fiscal</strong><span>Administración del Media Kit</span></div>
+    </div>
+    <section class="updater-intro">
+      <h1>ACTUALIZAR MEDIA KIT</h1>
+      <p>Importá los documentos originales, comprobá los datos y prepará los archivos de publicación.</p>
+      <p class="muted small">La herramienta funciona en tu navegador. No publica, no inicia sesión en GitHub y no necesita tokens. No se envían los archivos seleccionados a nuestro Worker. El lector PDF.js se carga desde jsDelivr cuando seleccionás un PDF. El ZIP usa el JSON de esta misma web como base: no lo apliques a otro repositorio sin preservar su configuración.</p>
+    </section>
+    <form id="update-form" class="updater-form">
+      <div class="updater-columns">
+        <section class="updater-platform">
+          <p class="paper-section-label"><span class="edition-mark">01</span> Informe compartido</p>
+          <h2>Kick</h2>
+          <p>Generá un nuevo Media Kit desde el panel de Kick. Probá el enlace oficial o importá el código fuente guardado.</p>
+          <label for="kick-url">Enlace del Media Kit</label>
+          <input id="kick-url" type="url" placeholder="https://kick.com/analytics/media-kits/…" autocomplete="off" spellcheck="false">
+          <p class="muted small" id="kick-url-hint">El acceso directo puede estar bloqueado por CORS o por la protección de Kick.</p>
+          <label for="kick-file">Archivo HTML o TXT (alternativa)</label>
+          <input id="kick-file" type="file" accept=".html,.htm,.txt,text/html,text/plain">
+          <p class="muted small">Abrí el informe oficial, presioná Ctrl+U y guardá el código fuente. Si seleccionás un archivo, se usará en lugar del enlace. No subas el HTML bruto al repositorio.</p>
+        </section>
+        <section class="updater-platform">
+          <p class="paper-section-label"><span class="edition-mark">02</span> Documento original</p>
+          <h2>YouTube</h2>
+          <p>Exportá el Media Kit desde YouTube Studio, en español y con todos los apartados habilitados.</p>
+          <label for="youtube-file">PDF de YouTube Studio</label>
+          <input id="youtube-file" type="file" accept=".pdf,application/pdf">
+          <p class="muted small">El original se conservará sin modificar. Incluí el PDF sólo si Eskro autorizó publicar todos sus datos de contacto y audiencia.</p>
+        </section>
+      </div>
+      <div class="updater-actions">
+        <button class="button primary" type="submit" id="update-run">Importar y validar</button>
+        <p id="update-status" class="small muted" role="status" aria-live="polite">Seleccioná uno o ambos informes para empezar.</p>
+      </div>
+    </form>
+    <section class="updater-review">
+      <p class="paper-section-label"><span class="edition-mark">03</span> Revisión y publicación</p>
+      <h2>Vista previa</h2>
+      <p>Comprobá el canal, las fechas, las estadísticas y los datos de audiencia antes de preparar el paquete.</p>
+      <div id="update-preview" class="updater-preview" hidden></div>
+      <label class="updater-confirm"><input id="update-confirm" type="checkbox"> Confirmo que revisé las cifras y tengo autorización para publicar los informes seleccionados.</label>
+      <button class="button primary" id="update-download" type="button" disabled>Descargar paquete ZIP ↓</button>
+      <p class="muted small">Extraé el paquete en la raíz de una copia local del repositorio correspondiente, conservando las carpetas data y downloads. Revisá los cambios y hacé un commit. No se sube nada hasta que lo hagas vos. Para probar, usá únicamente el repositorio de desarrollo.</p>
+    </section>
+    <noscript><p class="state-message">Esta herramienta necesita JavaScript.</p></noscript>
+  </main>
+  <footer class="footer"><div class="shell footer-inner"><span>KrotoHUB · Importador experimental</span><a href="./media-kit.html">Volver al Media Kit ↗</a></div></footer>
+</body>
+</html>

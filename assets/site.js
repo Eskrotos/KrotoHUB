@@ -167,18 +167,36 @@
   $('clips-prev').addEventListener('click',()=>scrollClips(-1));$('clips-next').addEventListener('click',()=>scrollClips(1));
   $('clips-list').addEventListener('scroll',updateCarousel,{passive:true});window.addEventListener('resize',updateCarousel,{passive:true});updateCarousel();
   function renderVods(items){
-    // Include source changes so an expired stream URL can be replaced on refresh.
-    const signature=JSON.stringify(items.map(v=>[v.id,v.source,v.video?.uuid,v.session_title,v.video?.views,v.views,v.start_time,v.created_at]));
+    const signature=JSON.stringify(items.map(v=>[
+      v.id,v.video?.uuid,v.session_title,v.video?.views,v.views,v.start_time,v.created_at,v.duration,
+      category(v),D.vodCategoryArt(v)
+    ]));
     if(signature===vodSignature)return;vodSignature=signature;
     const list=$('vods-list');list.replaceChildren();
     if(!items.length){message(list,'No hay emisiones anteriores disponibles.');return;}
     for(const vod of items){
-      const title=typeof vod.session_title==='string'&&vod.session_title?vod.session_title:'Emisión anterior',uuid=vod.video?.uuid;
-      const link=typeof uuid==='string'&&uuid?C.channelURL+'/videos/'+encodeURIComponent(uuid):C.channelURL+'/videos';
-      const views=count(vod.video?.views??vod.views);
-      const meta=[date(vod.created_at||vod.start_time),category(vod),views!==null?views+' vistas':null].filter(Boolean).join(' · ');
-      list.append(mediaCard({title,thumbnail:vod.thumbnail?.src||vod.video?.thumb,meta,onClick:()=>openMedia(title,D.vodSources(vod),link,vodCredit(vod))}));
+      const url=D.vodURL(vod);if(!url)continue;
+      const title=typeof vod.session_title==='string'&&vod.session_title.trim()?vod.session_title:'Emisión anterior';
+      const cat=category(vod),views=count(vod.video?.views??vod.views);
+      const seconds=Number(vod.duration)/1000;
+      const length=Number.isFinite(seconds)&&seconds>0?duration(seconds):'';
+      const row=create('a');row.className='vod-entry';row.href=url;row.target='_blank';row.rel='noopener noreferrer';
+      row.setAttribute('aria-label','Ver '+title+' en Kick (abre en una pestaña nueva)');
+      const cover=create('div');cover.className='vod-cover';
+      const art=D.vodCategoryArt(vod),img=image(art,cat?'Portada de '+cat:'Portada de la categoría');
+      if(img)cover.append(img);
+      else{const fallback=create('span');fallback.textContent='VOD';cover.append(fallback);}
+      const body=create('div');body.className='vod-entry-body';
+      const heading=create('h3');heading.className='vod-entry-title';heading.textContent=title;
+      const info=create('p');info.className='vod-entry-meta';
+      info.textContent=vodCredit(vod);
+      const details=create('p');details.className='vod-entry-meta';
+      details.textContent=[cat,length?'Duración: '+length:null,views!==null?views+' vistas':null].filter(Boolean).join(' · ');
+      body.append(heading,info,details);
+      const action=create('span');action.className='vod-entry-action';action.textContent='Ver en Kick ↗';
+      row.append(cover,body,action);list.append(row);
     }
+    if(!list.children.length)message(list,'No hay emisiones anteriores disponibles.');
   }
   function renderRank(){
     if(!rankingData)return;
@@ -262,7 +280,7 @@
     for(const [el] of pairs)observer.observe(el);
   }
 
-  /* Reproductor único para clips y VODs. */
+  /* Reproductor integrado de clips. */
   const dialog=$('player-dialog'),mount=$('video-mount');
   let engine=null,video=null,mediaGeneration=0,mediaTimer=null,focused=null,fitFrame=0,mediaRatio=16/9;
   const frameMargin=()=>Math.min(window.innerWidth,window.innerHeight)<500?8:12;
