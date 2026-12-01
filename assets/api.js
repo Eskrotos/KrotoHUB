@@ -150,61 +150,14 @@
     for(const url of available){const kind=mediaType(url);if(kind!=='file')add(url,kind==='hls'?'native':'file');}
     return result;
   }
-  function sourcesForVod(value){
-    const url=https(value);if(!url)return [];
-    const kind=mediaType(url);
-    return kind==='file'?[{url,mode:'file'}]:kind==='hls'?[{url,mode:'native'},{url,mode:'hlsjs'}]:[];
+  function vodURL(vod){
+    return publicVod(vod)?config.channelURL+'/videos/'+encodeURIComponent(vod.video.uuid):null;
   }
-  function vodSources(vod){return publicVod(vod)?sourcesForVod(vod.source):[];}
-  function vodThumbnail(vod){
-    const thumb=https(vod?.video?.thumb)||https(vod?.thumbnail?.src);
-    if(thumb&&!/^\/api\/v1\/channels\/\d+\/thumbnail\.jpeg$/i.test(new URL(thumb).pathname))return {url:thumb,category:false};
-    // The new list may return a channel-wide thumbnail rather than a frame
-    // of the recording. Clearly label the category-art fallback.
-    const art=https(vod?.categories?.[0]?.banner?.url);
-    return art?{url:art,category:true}:{url:thumb,category:!!thumb};
-  }
-  async function playbackJSON(url,options,signal){
-    const ctl=new AbortController(),abort=()=>ctl.abort();
-    if(signal?.aborted)throw Error('Solicitud cancelada');
-    signal?.addEventListener('abort',abort,{once:true});
-    const timer=setTimeout(abort,8500);
-    try{
-      const r=await fetch(url,{...options,credentials:'omit',mode:'cors',cache:'no-store',redirect:'error',signal:ctl.signal});
-      if(!r.ok){const e=Error('HTTP '+r.status);e.status=r.status;throw e;}
-      return await r.json();
-    }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
-  }
-  async function resolveVodSources(vod,signal){
-    if(!publicVod(vod)||signal?.aborted)return [];
-    const direct=vodSources(vod);if(direct.length)return direct;
-    const id=encodeURIComponent(vod.video.uuid);
-    // Kick's newer player requests playback per video. Guest request only:
-    // never use cookies, credentials, inferred CDN paths or restricted assets.
-    try{
-      const result=await playbackJSON('https://web.kick.com/api/v1/stream/'+id+'/playback',{
-        method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({video_player:{player:{}},video_session:{},user_session:{non_personalised_ads:true}})
-      },signal);
-      if(result?.data&&typeof result.data==='object')return [];
-      if(result?.video_session?.video_id&&String(result.video_session.video_id).toLowerCase()!==vod.video.uuid.toLowerCase())return [];
-      if(result?.video_session?.creator_id&&String(result.video_session.creator_id)!==String(vod.channel_id))return [];
-      return sourcesForVod(result?.playback_url?.vod);
-    }catch(e){
-      // Older public UUIDs may still use the legacy detail endpoint. Do not
-      // retry after an explicit auth/rate-limit rejection or any other HTTP error.
-      if(signal?.aborted||(e.status&&e.status!==404))return [];
-    }
-    try{
-      const result=await playbackJSON('https://kick.com/api/v1/video/'+id,{method:'GET'},signal);
-      if(!result||typeof result!=='object'||vodRestricted(result)||result.livestream&&vodRestricted(result.livestream))return [];
-      const actual=result.uuid||result.video?.uuid;
-      if(actual&&String(actual).toLowerCase()!==vod.video.uuid.toLowerCase())return [];
-      const channel=result.livestream?.channel_id??result.channel_id;
-      if(channel!=null&&String(channel)!==String(vod.channel_id))return [];
-      return sourcesForVod(result.source);
-    }catch{return [];}
+  function vodCategoryArt(vod){
+    // The generic channel thumbnail is not a frame from the VOD.
+    // Use only the actual category artwork; never manufacture media URLs.
+    return https(vod?.categories?.[0]?.banner?.url);
   }
   function shuffle(items){const copy=items.slice();for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];}return copy;}
-  window.EskroData=Object.freeze({config,https,json,channel,clips,vods,rankings,rank,avatar,discord,discordIcon,parseDate,clipSources,vodSources,resolveVodSources,vodThumbnail,shuffle});
+  window.EskroData=Object.freeze({config,https,json,channel,clips,vods,rankings,rank,avatar,discord,discordIcon,parseDate,clipSources,vodURL,vodCategoryArt,shuffle});
 })();
