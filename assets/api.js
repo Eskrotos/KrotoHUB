@@ -41,17 +41,30 @@
       return !!(https(c.video_url)||https(c.clip_url));
     }).slice(0,20);
   };
-  const vods = async () => {
-    const data=await json(endpoint('/videos'));
+  const truthy=v=>[true,1,'true','1'].includes(v);
+  const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(v)?v:null;
+  function vodRestricted(v){
+    if(!v||typeof v!=='object')return true;
+    const states=[v.status,v.video?.status].filter(s=>typeof s==='string'&&s.trim());
+    if(states.some(s=>s.toLowerCase()!=='public'))return true;
+    return [v,v.video].filter(Boolean).some(x=>x.deleted_at||['is_private','is_pruned','is_subscriber_only','subscriber_only','sub_only','is_live'].some(k=>truthy(x[k])));
+  }
+  function publicVod(v){
+    // The public listing is metadata, not a promise of an available manifest.
+    // Require an explicitly public recording before requesting playback.
+    return !!(v?.video&&uuid(v.video.uuid)&&String(v.video.status||'').toLowerCase()==='public'&&!vodRestricted(v));
+  }
+  function filterVods(data,now=Date.now()){
     if(!Array.isArray(data))throw Error('Listado de VODs inválido');
-    const cutoff=Date.now()-7*86400000;
+    const cutoff=now-7*86400000,seen=new Set();
     return data.filter(v=>{
-      if(!v||[true,1,'true','1'].includes(v.is_live)||!Number.isFinite(Number(v.duration))||Number(v.duration)<=0||!v.video||!https(v.source))return false;
-      if([true,1,'true','1'].includes(v.video.is_private)||[true,1,'true','1'].includes(v.video.is_pruned)||v.video.deleted_at)return false;
-      const date=parseDate(v.created_at||v.start_time);
-      return !date || date.getTime()>=cutoff;
-    }).sort((a,b)=>(parseDate(b.created_at)?.getTime()||0)-(parseDate(a.created_at)?.getTime()||0));
-  };
+      if(!publicVod(v)||!Number.isFinite(Number(v.duration))||Number(v.duration)<=0)return false;
+      const date=parseDate(v.start_time)||parseDate(v.created_at)||parseDate(v.video.created_at);
+      if(!date||date.getTime()<cutoff||date.getTime()>now||seen.has(v.video.uuid.toLowerCase()))return false;
+      seen.add(v.video.uuid.toLowerCase());return true;
+    }).sort((a,b)=>(parseDate(b.start_time)||parseDate(b.created_at)||parseDate(b.video.created_at)).getTime()-(parseDate(a.start_time)||parseDate(a.created_at)||parseDate(a.video.created_at)).getTime());
+  }
+  const vods = async () => filterVods(await json(endpoint('/videos')));
   const rankings = async () => object(await json(endpoint('/leaderboards')));
   function enabled(value){return value!==false&&value!==0&&value!=='0'&&value!=='false';}
   function rank(data,key) {
@@ -137,7 +150,61 @@
     for(const url of available){const kind=mediaType(url);if(kind!=='file')add(url,kind==='hls'?'native':'file');}
     return result;
   }
-  function vodSources(vod){const url=https(vod?.source);return url?(mediaType(url)==='file'?[{url,mode:'file'}]:[{url,mode:'native'},{url,mode:'hlsjs'}]):[];}
+  function sourcesForVod(value){
+    const url=https(value);if(!url)return [];
+    const kind=mediaType(url);
+    return kind==='file'?[{url,mode:'file'}]:kind==='hls'?[{url,mode:'native'},{url,mode:'hlsjs'}]:[];
+  }
+  function vodSources(vod){return publicVod(vod)?sourcesForVod(vod.source):[];}
+  function vodThumbnail(vod){
+    const thumb=https(vod?.video?.thumb)||https(vod?.thumbnail?.src);
+    if(thumb&&!/^\/api\/v1\/channels\/\d+\/thumbnail\.jpeg$/i.test(new URL(thumb).pathname))return {url:thumb,category:false};
+    // The new list may return a channel-wide thumbnail rather than a frame
+    // of the recording. Clearly label the category-art fallback.
+    const art=https(vod?.categories?.[0]?.banner?.url);
+    return art?{url:art,category:true}:{url:thumb,category:!!thumb};
+  }
+  async function playbackJSON(url,options,signal){
+    const ctl=new AbortController(),abort=()=>ctl.abort();
+    if(signal?.aborted)throw Error('Solicitud cancelada');
+    signal?.addEventListener('abort',abort,{once:true});
+    const timer=setTimeout(abort,8500);
+    try{
+      const r=await fetch(url,{...options,credentials:'omit',mode:'cors',cache:'no-store',redirect:'error',signal:ctl.signal});
+      if(!r.ok){const e=Error('HTTP '+r.status);e.status=r.status;throw e;}
+      return await r.json();
+    }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
+  }
+  async function resolveVodSources(vod,signal){
+    if(!publicVod(vod)||signal?.aborted)return [];
+    const direct=vodSources(vod);if(direct.length)return direct;
+    const id=encodeURIComponent(vod.video.uuid);
+    // Kick's newer player requests playback per video. Guest request only:
+    // never use cookies, credentials, inferred CDN paths or restricted assets.
+    try{
+      const result=await playbackJSON('https://web.kick.com/api/v1/stream/'+id+'/playback',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({video_player:{player:{}},video_session:{},user_session:{non_personalised_ads:true}})
+      },signal);
+      if(result?.data&&typeof result.data==='object')return [];
+      if(result?.video_session?.video_id&&String(result.video_session.video_id).toLowerCase()!==vod.video.uuid.toLowerCase())return [];
+      if(result?.video_session?.creator_id&&String(result.video_session.creator_id)!==String(vod.channel_id))return [];
+      return sourcesForVod(result?.playback_url?.vod);
+    }catch(e){
+      // Older public UUIDs may still use the legacy detail endpoint. Do not
+      // retry after an explicit auth/rate-limit rejection or any other HTTP error.
+      if(signal?.aborted||(e.status&&e.status!==404))return [];
+    }
+    try{
+      const result=await playbackJSON('https://kick.com/api/v1/video/'+id,{method:'GET'},signal);
+      if(!result||typeof result!=='object'||vodRestricted(result)||result.livestream&&vodRestricted(result.livestream))return [];
+      const actual=result.uuid||result.video?.uuid;
+      if(actual&&String(actual).toLowerCase()!==vod.video.uuid.toLowerCase())return [];
+      const channel=result.livestream?.channel_id??result.channel_id;
+      if(channel!=null&&String(channel)!==String(vod.channel_id))return [];
+      return sourcesForVod(result.source);
+    }catch{return [];}
+  }
   function shuffle(items){const copy=items.slice();for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];}return copy;}
-  window.EskroData=Object.freeze({config,https,json,channel,clips,vods,rankings,rank,avatar,discord,discordIcon,parseDate,clipSources,vodSources,shuffle});
+  window.EskroData=Object.freeze({config,https,json,channel,clips,vods,rankings,rank,avatar,discord,discordIcon,parseDate,clipSources,vodSources,resolveVodSources,vodThumbnail,shuffle});
 })();
