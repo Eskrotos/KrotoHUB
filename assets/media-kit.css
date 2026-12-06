@@ -131,3 +131,11 @@
 .kit-document-file .button{margin:0;flex-shrink:0;white-space:nowrap}
 @media(max-width:480px){.kit-document-file{align-items:flex-start;flex-direction:column}.kit-document-file .button{width:100%}}
 @media print{.kit-document-file{break-inside:avoid}}
+
+/* Official shared Kick report, independently of the PDF index. */
+.kit-official-link{margin:12px 0 4px;padding:0 0 6px}
+.kit-official-link[hidden]{display:none}
+.kit-official-link .button{margin:0 0 7px;white-space:normal;text-align:center}
+.kit-official-link .small{margin:0;font-size:13px;line-height:1.4}
+@media(max-width:480px){.kit-official-link .button{width:100%}}
+@media print{.kit-official-link{display:none!important}}
