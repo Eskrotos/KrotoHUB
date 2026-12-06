@@ -46,7 +46,7 @@ KrotoHUB tiene una página `news.html` y una ruta GET `/news` independiente de `
 
 ### Cómo redactar anuncios
 
-Primera línea no vacía = título (si supera 180 caracteres, se conserva íntegra en el cuerpo). El resto = cuerpo. No hace falta anteponer un encabezado Markdown, aunque se admite. Las menciones de usuarios, roles, canales, @everyone, @here y @Plebe desaparecen de la edición web. No se eliminan del mensaje original de Discord. Se admiten enlaces HTTP(S) y enlaces Markdown con etiqueta, timestamps Discord en segundos (t, T, d, D, f, F, s, S y R), negrita, cursiva, subrayado, tachado, listas, citas, código y spoilers dentro de un subconjunto conservador de Markdown. Las fechas se convierten a la zona horaria del navegador, sin solicitar ubicación.
+Primera línea no vacía = título (si supera 180 caracteres, se conserva íntegra en el cuerpo). El resto = cuerpo. No hace falta anteponer un encabezado Markdown, aunque se admite. Las menciones de usuarios, roles, @everyone, @here y @Plebe desaparecen de la edición web. Las menciones de canales conservan un enlace a Discord y su nombre si se conoce. No se eliminan del mensaje original de Discord. Se admiten enlaces HTTP(S) y enlaces Markdown con etiqueta, timestamps Discord en segundos (t, T, d, D, f, F, s, S y R), negrita, cursiva, subrayado, tachado, listas, citas, código y spoilers dentro de un subconjunto conservador de Markdown. Las fechas se convierten a la zona horaria del navegador, sin solicitar ubicación.
 
 Imágenes raster y videos MP4/WebM adjuntos se presentan como material visual; otros archivos conservan enlaces. Los videos se cargan bajo demanda. Los adjuntos marcados como spoiler no se muestran automáticamente. No se inyecta HTML ni se incrustan sitios arbitrarios. Los enlaces de Discord a adjuntos pueden vencer; las consultas periódicas recuperan los enlaces actuales.
 
@@ -57,6 +57,12 @@ Imágenes raster y videos MP4/WebM adjuntos se presentan como material visual; o
 - Para ampliar una noticia después de esa ventana, usá la función Responder de Discord. Las respuestas a una continuación o a otra ampliación quedan vinculadas a la misma noticia raíz, con sus fechas. Si el mensaje original ya no existe o no se puede recuperar, la respuesta aparece separada con una advertencia.
 - Una noticia es destacada si cualquiera de sus mensajes está fijado. Las noticias se ordenan por su última actualización, sin cambiar la fecha del anuncio original.
 - La agrupación requiere desplegar el Worker actualizado (respuesta /news con schema_version: 2). Una versión anterior del Worker sigue mostrando los mensajes individualmente. No hacen falta nuevos secretos, bindings, permisos ni cambios del formulario.
+
+### Reenvíos y menciones de canales
+
+Los reenvíos publicados en anuncios se muestran como bloques «Mensaje reenviado» con el texto, embeds y adjuntos de la copia (message_snapshots). Se aplican las mismas reglas de agrupación. No se consulta el mensaje original, ni se publica el enlace de origen o la autoría. Recordar que los anuncios y sus reenvíos son públicos.
+
+Se consultan hasta 12 IDs de canales mencionados para conocer sus nombres, nunca su historial. Si el bot no tiene acceso al nombre, se mantiene el enlace genérico #canal. Opcionalmente, configurar NEWS_CHANNEL_LABELS (Text en Cloudflare) como un objeto JSON de ID a nombre público, por ejemplo {"123456789012345678":"general"}. No ampliar permisos de lectura del bot.
 
 ### Límites y seguridad
 

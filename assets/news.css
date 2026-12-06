@@ -89,3 +89,9 @@
   .news-expansion{margin-left:calc(var(--news-depth,0)*7px);padding-left:10px}
   .news-teaser{font-size:16px}
 }
+
+/* Forwarded copies and channel links. */
+.news-forwarded{border:1px solid var(--stroke);border-left:3px solid var(--muted);background:var(--surface);padding:14px 16px;margin:14px 0;min-width:0;overflow-wrap:anywhere}
+.news-forwarded>.news-part-label{font:700 12px/1.4 var(--font);text-transform:uppercase;letter-spacing:.05em;margin:0 0 8px}
+.news-forwarded .news-body{font-size:inherit}
+.theme-miranda a.news-channel{color:var(--accent);text-decoration:underline;text-underline-offset:3px;font-weight:600;overflow-wrap:anywhere}

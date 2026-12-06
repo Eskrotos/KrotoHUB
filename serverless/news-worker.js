@@ -16,11 +16,11 @@ function discordMedia(v){
     /^\/(?:attachments|ephemeral-attachments)\/\d+\/\d+\//.test(u.pathname)&&!u.pathname.startsWith('/ephemeral-attachments/')?safe:null;
 }
 function publicText(v,n){
-  // Actual Discord user/role/channel pings are serialized with snowflake IDs.
+  // Remove user/role pings, retaining channel references.
   // Literal mass pings and the local Plebe role are removed too, without
   // accidentally stripping email addresses or profile URLs containing @.
   return str(v,n).split(/\r?\n/).map(line=>{
-    const cleaned=line.replace(/<@(?:!|&)?\d+>|<#\d+>/g,'')
+    const cleaned=line.replace(/<@(?:!|&)?\d+>/g,'')
       .replace(/(^|[^\p{L}\p{N}_.@/%+-])@(?:everyone|here|plebe)(?![\p{L}\p{N}_-])/giu,'$1')
       .replace(/<a?:([A-Za-z0-9_]{1,64}):\d+>/g,':$1:');
     if(cleaned!==line&&!cleaned.replace(/[\s*_\x60~|#()[\]{}:;,.!?<>-]/g,''))return '';
@@ -45,20 +45,33 @@ function embed(e){
   // inline pictures are limited to actual Discord attachments.
   return item.title||item.description||item.url||item.fields.length?item:null;
 }
+function messageContent(m){
+  return {body:publicText(m?.content,16000),attachments:arr(m?.attachments).slice(0,10).map(attachment).filter(Boolean),
+    embeds:arr(m?.embeds).slice(0,10).map(embed).filter(Boolean)};
+}
+function hasContent(m){return !!(m.body||m.attachments.length||m.embeds.length);}
+function forwardedContent(m){
+  // Only copies explicitly published in announcements, not their origin.
+  if(m?.message_reference?.type!==1)return [];
+  return arr(m.message_snapshots).slice(0,4).map(s=>{
+    if(!s?.message||![0,19].includes(s.message.type))return null;
+    const safe=messageContent(s.message);
+    return hasContent(safe)?{...safe,published:date(s.message.timestamp)}:null;
+  }).filter(Boolean);
+}
 function sanitize(m,guild,channel){
   if(!m||m.channel_id!==channel||(m.guild_id!=null&&m.guild_id!==guild)||!id(m.id)||![0,19].includes(m.type))return null;
   const published=date(m.timestamp);if(!published)return null;
-  const body=publicText(m.content,16000),attachments=arr(m.attachments).slice(0,10).map(attachment).filter(Boolean),
-    embeds=arr(m.embeds).slice(0,10).map(embed).filter(Boolean);
-  if(!body.trim()&&!attachments.length&&!embeds.length)return null;
+  const content=messageContent(m),forwarded=forwardedContent(m);
+  if(!hasContent(content)&&!forwarded.length)return null;
   // A type-19 Discord reply is different from a forwarded/crossposted message.
   // Only keep an ID referring to the single configured announcements channel.
   const ref=m.message_reference;
   const is_reply=m.type===19;
   const reply_to=is_reply&&ref&&(ref.type==null||ref.type===0)&&ref.channel_id===channel&&
     (ref.guild_id==null||ref.guild_id===guild)&&id(ref.message_id)&&ref.message_id!==m.id?ref.message_id:null;
-  return {id:m.id,body,published,edited:date(m.edited_timestamp),pinned:m.pinned===true,
-    is_reply,reply_to,url:'https://discord.com/channels/'+guild+'/'+channel+'/'+m.id,attachments,embeds};
+  return {id:m.id,published,edited:date(m.edited_timestamp),pinned:m.pinned===true,
+    is_reply,reply_to,url:'https://discord.com/channels/'+guild+'/'+channel+'/'+m.id,...content,forwarded};
 }
 function json(status,origin,data,ttl=0){
   return new Response(JSON.stringify(data),{status,headers:{
@@ -85,6 +98,47 @@ async function discord(path,token,timeout=8000){
     if(!r.ok)throw {code:r.status===429?'NEWS_DISCORD_LIMIT':r.status===401||r.status===403||r.status===404?'NEWS_DISCORD_ACCESS':'NEWS_DISCORD_HTTP'};
     return await r.json();
   }finally{clearTimeout(timer);}
+}
+function collectChannelIds(content,ids){
+  const fields=[content.body,...arr(content.attachments).map(a=>a.description),
+    ...arr(content.embeds).flatMap(e=>[e.title,e.description,...arr(e.fields).flatMap(f=>[f.name,f.value])])];
+  for(const value of fields){
+    if(typeof value!=='string')continue;
+    for(const match of value.matchAll(/<#(\d{17,20})>/g))ids.add(match[1]);
+  }
+}
+function channelName(value){
+  return typeof value==='string'?Array.from(value.replace(/[\u0000-\u001f\u007f]/g,'').trim()).slice(0,100).join(''):'';
+}
+async function channelMentions(env,guild,channel,token,meta,rows,raw){
+  const ids=new Set(),labels=Object.create(null);
+  for(const item of rows.values()){
+    collectChannelIds(item,ids);
+    const sourceGuild=raw.get(item.id)?.message_reference?.guild_id;
+    if(!sourceGuild||sourceGuild===guild)for(const copy of arr(item.forwarded))collectChannelIds(copy,ids);
+  }
+  const save=(key,name)=>{
+    const label=channelName(name);if(ids.has(key)&&label)labels[key]={name:label,url:'https://discord.com/channels/'+guild+'/'+key};
+  };
+  save(channel,meta.name);
+  // Optional explicit public names for channels inaccessible to the bot.
+  try{
+    const configured=JSON.parse(String(env.NEWS_CHANNEL_LABELS||'{}'));
+    if(configured&&typeof configured==='object'&&!Array.isArray(configured)){
+      for(const [key,value] of Object.entries(configured))if(id(key))save(key,value);
+    }
+  }catch{}
+  for(const original of raw.values())for(const mention of arr(original.mention_channels)){
+    if(mention?.guild_id===guild&&id(mention.id))save(mention.id,mention.name);
+  }
+  // Query only metadata for mentioned IDs; no enumeration or history.
+  const pending=[...ids].filter(key=>!labels[key]).slice(0,12);
+  const settled=await Promise.allSettled(pending.map(key=>discord('/channels/'+key,token,2500)));
+  settled.forEach((result,i)=>{
+    if(result.status==='fulfilled'&&result.value?.id===pending[i]&&result.value?.guild_id===guild)save(pending[i],result.value.name);
+  });
+  for(const key of ids)if(!labels[key])labels[key]={name:null,url:'https://discord.com/channels/'+guild+'/'+key};
+  return labels;
 }
 async function snapshot(env,guild,channel,token){
   const base='/channels/'+channel;
@@ -141,7 +195,8 @@ async function snapshot(env,guild,channel,token){
     if(settled.some(r=>r.status==='rejected'&&['NEWS_DISCORD_LIMIT','NEWS_DISCORD_ACCESS'].includes(r.reason?.code)))break;
   }
   const messages=[...rows.values()].sort((a,b)=>Date.parse(b.published)-Date.parse(a.published)||b.id.localeCompare(a.id));
-  return {ok:true,schema_version:2,updated_at:new Date().toISOString(),messages,limits:{recent:100,pinned:50,reply_context:contextLimit,reply_lookups:lookupLimit,more_pins:pins.has_more===true}};
+  const channel_mentions=await channelMentions(env,guild,channel,token,meta,rows,raw);
+  return {ok:true,schema_version:2,updated_at:new Date().toISOString(),messages,channel_mentions,limits:{recent:100,pinned:50,reply_context:contextLimit,reply_lookups:lookupLimit,more_pins:pins.has_more===true}};
 }
 export async function handleNews(request,env,ctx){
   const origin=request.headers.get('Origin')||'';
@@ -160,7 +215,7 @@ export async function handleNews(request,env,ctx){
   if(typeof env.NEWS_REFRESH_LIMITER?.limit!=='function')return problem(503,origin,'NEWS_CONFIG');
   // Cache a sanitized, origin-independent snapshot, never an authenticated response.
   // Include channel and guild so a config change cannot accidentally return the old channel.
-  const key=new Request(new URL('/__news-cache/v3/'+guild+'/'+channel,request.url).href);
+  const key=new Request(new URL('/__news-cache/v4/'+guild+'/'+channel,request.url).href);
   let cache=null;
   try{
     cache=caches.default;
