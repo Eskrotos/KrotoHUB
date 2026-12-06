@@ -39,20 +39,26 @@ function attachment(a){
 }
 function embed(e){
   if(!e||typeof e!=='object')return null;
-  const item={title:publicText(e.title,256),description:publicText(e.description,2048),url:https(e.url),
-    fields:arr(e.fields).slice(0,6).filter(f=>f&&typeof f==='object').map(f=>({name:publicText(f.name,256),value:publicText(f.value,1024)}))};
+  const item={title:publicText(e.title,256),description:publicText(e.description,4096),url:https(e.url),
+    fields:arr(e.fields).slice(0,25).filter(f=>f&&typeof f==='object').map(f=>({name:publicText(f.name,256),value:publicText(f.value,1024)}))};
   // Embed previews can point to arbitrary sites. Only show text and safe links;
   // inline pictures are limited to actual Discord attachments.
   return item.title||item.description||item.url||item.fields.length?item:null;
 }
 function sanitize(m,guild,channel){
-  if(!m||m.channel_id!==channel||!id(m.id)||![0,19].includes(m.type))return null;
+  if(!m||m.channel_id!==channel||(m.guild_id!=null&&m.guild_id!==guild)||!id(m.id)||![0,19].includes(m.type))return null;
   const published=date(m.timestamp);if(!published)return null;
-  const body=publicText(m.content,4000),attachments=arr(m.attachments).slice(0,10).map(attachment).filter(Boolean),
-    embeds=arr(m.embeds).slice(0,3).map(embed).filter(Boolean);
+  const body=publicText(m.content,16000),attachments=arr(m.attachments).slice(0,10).map(attachment).filter(Boolean),
+    embeds=arr(m.embeds).slice(0,10).map(embed).filter(Boolean);
   if(!body.trim()&&!attachments.length&&!embeds.length)return null;
+  // A type-19 Discord reply is different from a forwarded/crossposted message.
+  // Only keep an ID referring to the single configured announcements channel.
+  const ref=m.message_reference;
+  const is_reply=m.type===19;
+  const reply_to=is_reply&&ref&&(ref.type==null||ref.type===0)&&ref.channel_id===channel&&
+    (ref.guild_id==null||ref.guild_id===guild)&&id(ref.message_id)&&ref.message_id!==m.id?ref.message_id:null;
   return {id:m.id,body,published,edited:date(m.edited_timestamp),pinned:m.pinned===true,
-    url:'https://discord.com/channels/'+guild+'/'+channel+'/'+m.id,attachments,embeds};
+    is_reply,reply_to,url:'https://discord.com/channels/'+guild+'/'+channel+'/'+m.id,attachments,embeds};
 }
 function json(status,origin,data,ttl=0){
   return new Response(JSON.stringify(data),{status,headers:{
@@ -69,8 +75,8 @@ function problem(status,origin,code){
   if(status>=500&&code!=='NEWS_DISABLED')console.warn('news failure:',code);
   return json(status,origin,{ok:false,code});
 }
-async function discord(path,token){
-  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),8000);
+async function discord(path,token,timeout=8000){
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),timeout);
   try{
     const r=await fetch('https://discord.com/api/v10'+path,{
       method:'GET',redirect:'manual',signal:ctl.signal,
@@ -90,16 +96,52 @@ async function snapshot(env,guild,channel,token){
     discord(base+'/messages/pins?limit=50',token)
   ]);
   if(!Array.isArray(recent)||!Array.isArray(pins?.items))throw {code:'NEWS_FORMAT'};
-  const rows=new Map();
-  for(const m of recent){
-    const safe=sanitize(m,guild,channel);if(safe)rows.set(safe.id,safe);
+  const rows=new Map(),raw=new Map(),missing=new Set(),unavailable=new Set();
+  function add(m,pinned=false){
+    const safe=sanitize(m,guild,channel);if(!safe)return false;
+    if(rows.has(safe.id)){if(pinned||safe.pinned)rows.get(safe.id).pinned=true;return true;}
+    if(pinned)safe.pinned=true;
+    rows.set(safe.id,safe);raw.set(safe.id,m);return true;
   }
-  for(const pin of pins.items){
-    const safe=sanitize(pin?.message,guild,channel);
-    if(safe){if(rows.has(safe.id))rows.get(safe.id).pinned=true;else rows.set(safe.id,{...safe,pinned:true});}
+  for(const m of recent)add(m);
+  for(const pin of pins.items)add(pin?.message,true);
+  const initial=rows.size,contextLimit=32,lookupLimit=8;
+  const visited=new Set();
+  // Recover reply ancestors outside the current 100 recent / 50 pinned
+  // window from Discord's resolved references first. Never traverse into
+  // other channels, guilds, forwarded snapshots, or arbitrary URLs.
+  function resolveEmbedded(){
+    for(const [key,m] of raw){
+      if(visited.has(key))continue;visited.add(key);
+      const parent=rows.get(key)?.reply_to;
+      if(!parent||rows.has(parent))continue;
+      const embedded=m.referenced_message;
+      if(embedded===null){unavailable.add(parent);continue;}
+      if(embedded!==undefined){
+        if(rows.size-initial<contextLimit&&embedded?.id===parent&&add(embedded))continue;
+        unavailable.add(parent);continue;
+      }
+      if(rows.size-initial<contextLimit)missing.add(parent);
+    }
+  }
+  resolveEmbedded();
+  // A missing referenced_message is "unknown", not "deleted". Look up
+  // only those exact same-channel IDs, with a bounded parallel budget.
+  // Optional context failure never prevents the recent feed from loading.
+  let lookedUp=0;
+  for(let round=0;round<2&&lookedUp<lookupLimit&&rows.size-initial<contextLimit;round++){
+    const ids=[...missing].filter(key=>!rows.has(key)&&!unavailable.has(key))
+      .slice(0,Math.min(4,lookupLimit-lookedUp,contextLimit-(rows.size-initial)));
+    if(!ids.length)break;
+    ids.forEach(key=>{missing.delete(key);unavailable.add(key);});
+    lookedUp+=ids.length;
+    const settled=await Promise.allSettled(ids.map(key=>discord(base+'/messages/'+key,token,3000)));
+    settled.forEach((result,i)=>{if(result.status==='fulfilled'&&result.value?.id===ids[i])add(result.value);});
+    resolveEmbedded();
+    if(settled.some(r=>r.status==='rejected'&&['NEWS_DISCORD_LIMIT','NEWS_DISCORD_ACCESS'].includes(r.reason?.code)))break;
   }
   const messages=[...rows.values()].sort((a,b)=>Date.parse(b.published)-Date.parse(a.published)||b.id.localeCompare(a.id));
-  return {ok:true,updated_at:new Date().toISOString(),messages,limits:{recent:100,pinned:50,more_pins:pins.has_more===true}};
+  return {ok:true,schema_version:2,updated_at:new Date().toISOString(),messages,limits:{recent:100,pinned:50,reply_context:contextLimit,reply_lookups:lookupLimit,more_pins:pins.has_more===true}};
 }
 export async function handleNews(request,env,ctx){
   const origin=request.headers.get('Origin')||'';
@@ -118,7 +160,7 @@ export async function handleNews(request,env,ctx){
   if(typeof env.NEWS_REFRESH_LIMITER?.limit!=='function')return problem(503,origin,'NEWS_CONFIG');
   // Cache a sanitized, origin-independent snapshot, never an authenticated response.
   // Include channel and guild so a config change cannot accidentally return the old channel.
-  const key=new Request(new URL('/__news-cache/v2/'+guild+'/'+channel,request.url).href);
+  const key=new Request(new URL('/__news-cache/v3/'+guild+'/'+channel,request.url).href);
   let cache=null;
   try{
     cache=caches.default;
@@ -126,7 +168,7 @@ export async function handleNews(request,env,ctx){
     if(hit){
       const data=await hit.json();
       const age=(Date.now()-Date.parse(data.updated_at))/1000;
-      if(data.ok===true&&Array.isArray(data.messages)&&age>=0&&age<TTL)return json(200,origin,data,Math.max(1,Math.floor(TTL-age)));
+      if(data.ok===true&&data.schema_version===2&&Array.isArray(data.messages)&&age>=0&&age<TTL)return json(200,origin,data,Math.max(1,Math.floor(TTL-age)));
     }
   }catch{/* Cache may be unavailable in preview. Refresh limiter still protects Discord. */}
   try{
