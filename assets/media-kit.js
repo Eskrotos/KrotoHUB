@@ -178,18 +178,44 @@
       return classifyPDFs(files.filter(f=>f?.type==='file').map(f=>f.name));
     }
   }
+  function officialKickURL(value){
+    try{
+      const u=new URL(text(value));
+      if(u.origin!=='https://kick.com'||u.username||u.password||
+         !/^\/analytics\/media-kits\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\/?$/i.test(u.pathname))return null;
+      u.search='';u.hash='';return u.href;
+    }catch{return null;}
+  }
+  async function renderKickOfficial(mount){
+    try{
+      // Jekyll reads the single editable URL from the Markdown front matter.
+      // Failure or a missing/invalid URL does not affect PDF downloads.
+      const url=officialKickURL(await downloadIndex('./downloads/kick-media-kit-oficial.json'));
+      if(!url)return;
+      const button=el('a'),note=el('p');
+      button.className='button primary';button.href=url;button.target='_blank';button.rel='noopener noreferrer';
+      button.textContent='Ver Media Kit oficial de Kick ↗';
+      note.className='muted small';note.textContent='Informe emitido por Kick, consultable directamente en su plataforma mientras el enlace esté vigente.';
+      mount.append(button,note);mount.hidden=false;
+    }catch{/* Optional link: keep the downloadable copy available. */}
+  }
   async function renderDocuments(){
     const list=$('kit-documents-list');
     list.replaceChildren();
     const cards={};
     for(const [key,label,detail] of [
-      ['kick','Media Kit de Kick','Informes de estadísticas de Kick.'],
+      ['kick','Media Kit de Kick','Consultá el informe oficial o descargá nuestra reproducción en PDF.'],
       ['youtube','Media Kit de YouTube','Informes descargables de YouTube Studio.']
     ]){
       const card=el('article'),title=el('h3'),description=el('p'),files=el('div'),status=el('p');
       card.className='kit-document';title.textContent=label;description.textContent=detail;
       files.className='kit-document-files';status.className='muted small';status.textContent='Buscando documentos publicados…';
-      card.append(title,description,files,status);list.append(card);cards[key]={files,status};
+      card.append(title,description);
+      if(key==='kick'){
+        const official=el('div');official.className='kit-official-link';official.hidden=true;
+        card.append(official);void renderKickOfficial(official);
+      }
+      card.append(files,status);list.append(card);cards[key]={files,status};
     }
     try{
       const groups=await discoverPDFs();

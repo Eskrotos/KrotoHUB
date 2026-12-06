@@ -1,0 +1,5 @@
+---
+layout: null
+---
+{%- assign config = site.pages | where: "path", "downloads/kick-media-kit-oficial.md" | first -%}
+{{- config.media_kit_url | default: "" | jsonify -}}
