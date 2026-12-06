@@ -30,7 +30,7 @@ raw(58,54,{type:19,message_reference:ref(59),referenced_message:null}),
 raw(60,55,{type:19,message_reference:{...ref(61),type:1},referenced_message:raw(61,1,{content:'FORWARD PRIVATE'})})];
 const calls=[];
 const discord=async path=>{calls.push(path);if(path==='/channels/'+channel)return {id:channel,guild_id:guild,type:0};if(path.endsWith('/messages?limit=100'))return replies;if(path.endsWith('/messages/pins?limit=50'))return {items:[]};if(path.endsWith('/messages/'+mid(56)))return raw(56,-2000);throw Error('unexpected path '+path);};
-const worker=source.replace(/async function discord\(path,token,timeout=8000\)\{[\s\S]*?(?=async function snapshot)/,'const discord=mockDiscord;\n').replace('export async function handleNews','async function handleNews');
+const worker=source.replace(/async function discord\(path,token,timeout=8000\)\{[\s\S]*?(?=function collectChannelIds)/,'const discord=mockDiscord;\n').replace('export async function handleNews','async function handleNews');
 (async()=>{
   const {snapshot}=new Function('mockDiscord',worker+'\nreturn {snapshot};')(discord);
   const result=await snapshot({},guild,channel,'fake-token');
@@ -41,5 +41,25 @@ const worker=source.replace(/async function discord\(path,token,timeout=8000\)\{
   assert.equal(result.messages.find(x=>x.id===mid(54)).reply_to,null);
   assert.equal(result.messages.find(x=>x.id===mid(60)).reply_to,null);
   assert.equal(calls.length,4);
-  console.log('News grouping and same-channel reply recovery OK');
+  const forward=raw(70,56,{content:'',message_reference:{type:1,guild_id:guild,channel_id:other,message_id:mid(80)},message_snapshots:[{message:{type:0,content:'<@'+mid(99)+'> Ver <#'+other+'>',timestamp:stamp(1),attachments:[{filename:'clip.mp4',content_type:'video/mp4',url:'https://cdn.discordapp.com/attachments/'+other+'/'+mid(80)+'/clip.mp4'}],author:{username:'private'}}}]});
+  const forwardCalls=[];
+  const {snapshot:read}=new Function('mockDiscord',worker+'\nreturn {snapshot};')(async path=>{
+    forwardCalls.push(path);
+    if(path==='/channels/'+channel)return {id:channel,guild_id:guild,type:0,name:'anuncios'};
+    if(path.endsWith('/messages?limit=100'))return [raw(69,55),forward];
+    if(path.endsWith('/messages/pins?limit=50'))return {items:[]};
+    if(path==='/channels/'+other)return {id:other,guild_id:guild,name:'capturas_y_más',type:0};
+    throw Error('unexpected path '+path);
+  });
+  const next=await read({},guild,channel,'fake-token');
+  const copy=next.messages.find(m=>m.id===mid(70));
+  assert.equal(copy.forwarded.length,1);
+  assert.equal(copy.forwarded[0].body,'Ver <#'+other+'>');
+  assert.equal(copy.forwarded[0].attachments[0].video,true);
+  assert.equal(copy.forwarded[0].author,undefined);
+  assert.equal(copy.reply_to,null);
+  assert.equal(next.channel_mentions[other].name,'capturas_y_más');
+  assert.equal(groupNews(next.messages)[0].parts[0].item.id,mid(70));
+  assert.equal(forwardCalls.length,4);
+  console.log('News grouping, safe reply recovery, forwarded copies and channel labels OK');
 })().catch(e=>{console.error(e);process.exitCode=1;});

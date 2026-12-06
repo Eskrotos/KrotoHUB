@@ -38,6 +38,16 @@
     const a=el('a');a.href=url;a.textContent=label;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';
     if(cls)a.className=cls;return a;
   }
+  let channelNames=Object.create(null);
+  function channelMention(key){
+    const entry=channelNames[key],label='#'+(str(entry?.name)||'canal');
+    const safe=safeURL(entry?.url,true);
+    if(safe){
+      const u=new URL(safe);
+      if(u.hostname==='discord.com'&&!u.port&&!u.search&&!u.hash&&new RegExp('^/channels/\\d{17,20}/'+key+'$').test(u.pathname))return link(label,safe,'news-channel');
+    }
+    return txt(label);
+  }
   function splitAnnouncement(item){
     const lines=str(item.body).replace(/\r\n?/g,'\n').split('\n');
     while(lines.length&&!lines[0].trim())lines.shift();
@@ -52,7 +62,7 @@
   function inline(parent,value,depth=0){
     const source=str(value);
     if(depth>=4){parent.append(txt(source));return;}
-    const pattern=/\\[\\*_~|\x60\[\]<>]|\x60[^\x60\n]{1,500}\x60|\|\|[^|\n]{1,500}\|\||\[[^\]\n]{1,300}\]\(https?:\/\/(?:[^\s()]|\([^()\s]*\))+\)|<https?:\/\/[^>\s]+>|https?:\/\/[^\s<>()]+|<t:-?\d{1,12}(?::[tTdDfFsSR])?>|\*\*[^*\n]{1,1000}\*\*|__[^_\n]{1,1000}__|~~[^~\n]{1,1000}~~|\*[^*\n]{1,1000}\*|_[^_\n]{1,1000}_/g;
+    const pattern=/\\[\\*_~|\x60\[\]<>]|\x60[^\x60\n]{1,500}\x60|\|\|[^|\n]{1,500}\|\||\[[^\]\n]{1,300}\]\(https?:\/\/(?:[^\s()]|\([^()\s]*\))+\)|<https?:\/\/[^>\s]+>|https?:\/\/[^\s<>()]+|<#\d{17,20}>|<t:-?\d{1,12}(?::[tTdDfFsSR])?>|\*\*[^*\n]{1,1000}\*\*|__[^_\n]{1,1000}__|~~[^~\n]{1,1000}~~|\*[^*\n]{1,1000}\*|_[^_\n]{1,1000}_/g;
     let cursor=0;
     for(const match of source.matchAll(pattern)){
       parent.append(txt(source.slice(cursor,match.index)));
@@ -68,6 +78,7 @@
       else if(token.startsWith('__')){tag='u';inner=token.slice(2,-2);}
       else if(token.startsWith('~~')){tag='s';inner=token.slice(2,-2);}
       else if(token.startsWith('*')||token.startsWith('_')){tag='em';inner=token.slice(1,-1);}
+      else if(token.startsWith('<#')){node=channelMention(token.slice(2,-1));}
       else if(token.startsWith('<t:')){
         const t=token.match(/^<t:(-?\d+)(?::([tTdDfFsSR]))?>$/);
         node=timestamp(Number(t[1]),t[2]||'f');
@@ -141,19 +152,28 @@
         const figure=el('figure'),imageLink=link('',url,'news-picture'),img=el('img');
         img.alt=str(a.description)||filename;img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
         img.addEventListener('error',()=>figure.remove(),{once:true});img.src=url;imageLink.append(img);figure.append(imageLink);
-        if(str(a.description)){const caption=el('figcaption');caption.textContent=a.description;figure.append(caption);}
+        if(str(a.description)){const caption=el('figcaption');inline(caption,a.description);figure.append(caption);}
         media.append(figure);
       }else if(!spoiler&&a.video===true&&/\.(?:mp4|webm)$/i.test(filename)){
         const figure=el('figure'),video=el('video');
         video.controls=true;video.preload='none';video.playsInline=true;video.hidden=true;
         const load=el('button');load.className='button';load.type='button';load.textContent='Cargar video';
         load.addEventListener('click',()=>{video.src=url;video.hidden=false;load.remove();},{once:true});
-        figure.append(load,video);if(str(a.description)){const caption=el('figcaption');caption.textContent=a.description;figure.append(caption);}
+        figure.append(load,video);if(str(a.description)){const caption=el('figcaption');inline(caption,a.description);figure.append(caption);}
         media.append(figure);
       }
       media.append(file);
     }
     if(media.childNodes.length)container.append(media);
+    for(const forwarded of arr(item.forwarded)){
+      const block=el('section');block.className='news-forwarded';
+      const label=el('p');label.className='news-part-label';label.textContent='↪ Mensaje reenviado';block.append(label);
+      if(validDate(forwarded.published)){
+        const time=el('p');time.className='news-context-note';time.textContent='Mensaje original del '+formatters.f.format(new Date(forwarded.published));block.append(time);
+      }
+      appendContent(block,{body:str(forwarded.body),attachments:arr(forwarded.attachments),embeds:arr(forwarded.embeds)},str(forwarded.body));
+      container.append(block);
+    }
     const url=originalURL(item.url);
     if(url)container.append(link(sourceLabel,url,'news-original'));
   }
@@ -161,7 +181,7 @@
   const lengthOf=v=>Array.from(str(v)).length;
   function messageText(item,body=str(item.body)){
     return [body,...arr(item.embeds).flatMap(e=>[str(e?.title),str(e?.description),...arr(e?.fields).flatMap(f=>[str(f?.name),str(f?.value)])]),
-      ...arr(item.attachments).map(a=>str(a?.description))].filter(Boolean).join('\n\n');
+      ...arr(item.attachments).map(a=>str(a?.description)),...arr(item.forwarded).map(f=>messageText({body:f.body,attachments:f.attachments,embeds:f.embeds}))].filter(Boolean).join('\n\n');
   }
   function plain(value,block=false){
     // Do not reveal spoiler text in the plain-text teaser, including when
@@ -177,12 +197,37 @@
     const cut=chars.slice(0,Math.max(0,max-1)).join('').trimEnd();
     return cut+'…';
   }
+  // Preserve channel links inside the same spoiler-safe teaser budget.
+  function appendPreview(target,value,max,block=false){
+    const safe=str(value).replace(/\|\|[\s\S]*?(?:\|\||$)/g,'[spoiler]');
+    const holder=el('div');if(block)markdown(holder,safe);else inline(holder,safe);
+    const segments=[];
+    const visit=node=>{
+      if(node.className==='news-channel'){segments.push({text:node.textContent,url:node.href});return;}
+      if(node.nodeType===3){segments.push({text:node.textContent});return;}
+      for(const child of node.childNodes)visit(child);
+    };
+    Array.from(holder.childNodes).forEach((node,i)=>{if(block&&i)segments.push({text:'\n\n'});visit(node);});
+    while(segments.length){segments[0].text=segments[0].text.trimStart();if(segments[0].text)break;segments.shift();}
+    while(segments.length){const last=segments.at(-1);last.text=last.text.trimEnd();if(last.text)break;segments.pop();}
+    const total=segments.reduce((n,s)=>n+lengthOf(s.text),0),truncated=total>max;
+    let remaining=Math.max(0,max-(truncated?1:0));
+    for(const segment of segments){
+      if(remaining<=0)break;
+      const chars=Array.from(segment.text),value=chars.slice(0,remaining).join('');
+      if(segment.url&&chars.length<=remaining)target.append(link(value,segment.url,'news-channel'));
+      else if(segment.url)break;
+      else target.append(txt(value));
+      remaining-=lengthOf(value);
+    }
+    if(truncated&&max>0)target.append(txt('…'));
+  }
   function groupNeedsPanel(group){
     return group.parts.length>0||lengthOf(messageText(group.root))>TEASER_LIMIT;
   }
   function articleHeadline(group,parts,preview=false){
     const h=el('h3');h.className='news-headline';
-    if(preview)h.textContent=excerpt(plain(parts.title),Math.min(180,TEASER_LIMIT));
+    if(preview)appendPreview(h,parts.title,Math.min(180,TEASER_LIMIT));
     else inline(h,parts.title);
     return h;
   }
@@ -198,8 +243,8 @@
     const mainParts=group.parts.filter(p=>p.kind==='continuation');
     const source=[messageText(item,parts.body),...mainParts.map(p=>messageText(p.item))].filter(Boolean).join('\n\n');
     const available=Math.max(0,TEASER_LIMIT-lengthOf(headline.textContent));
-    const preview=excerpt(plain(source,true),available);
-    if(preview){const p=el('p');p.className='news-teaser';p.textContent=preview;article.append(p);}
+    const p=el('p');p.className='news-teaser';appendPreview(p,source,available,true);
+    if(p.textContent)article.append(p);
     const updates=group.parts.length-mainParts.length;
     if(mainParts.length||updates){
       const count=el('p');count.className='news-context-note';
@@ -253,7 +298,7 @@
     for(const video of dialogBody.querySelectorAll('video')){video.pause();video.removeAttribute('src');video.load();}
   }
   function renderOpenArticle(group,reset=false){
-    const key=JSON.stringify(group);if(!reset&&key===openSignature)return;
+    const key=JSON.stringify([group,channelNames]);if(!reset&&key===openSignature)return;
     const scroll=reset?0:dialogBody.scrollTop;disposeDialogMedia();
     dialogBody.replaceChildren(renderFull(group));openSignature=key;dialogBody.scrollTop=scroll;
   }
@@ -290,12 +335,12 @@
   }
   function updateRelative(){if(!document.hidden)for(const node of document.querySelectorAll('.news-page time[data-relative]'))node.textContent=relativeTime(Number(node.dataset.relative));}
   function state(message){$('news-status').hidden=!message;$('news-status').textContent=message;}
-  function clear(message){rows=[];articles=[];signature='';showRows();$('news-updated').hidden=true;state(message);}
+  function clear(message){rows=[];articles=[];channelNames=Object.create(null);signature='';showRows();$('news-updated').hidden=true;state(message);}
   function schedule(){clearTimeout(timer);if(configured&&!document.hidden)timer=setTimeout(refresh,interval);}
   async function refresh(){
     if(busy||!configured||document.hidden)return;
     busy=true;$('news-refresh').disabled=true;clearTimeout(timer);
-    const ctl=new AbortController(),deadline=setTimeout(()=>ctl.abort(),20000);
+    const ctl=new AbortController(),deadline=setTimeout(()=>ctl.abort(),30000);
     try{
       const r=await fetch(endpoint,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:ctl.signal});
       const data=await r.json().catch(()=>null);
@@ -305,8 +350,9 @@
       // Old Worker responses still support individual article previews, but
       // cannot distinguish explicit replies from unrelated nearby messages.
       const grouped=data.schema_version===2;
-      const key=JSON.stringify([grouped,next]);
-      if(key!==signature){rows=next;articles=window.NewsGroups.groupNews(next,{joinNearby:grouped});signature=key;showRows();}
+      const names=data.channel_mentions&&typeof data.channel_mentions==='object'&&!Array.isArray(data.channel_mentions)?data.channel_mentions:{};
+      const key=JSON.stringify([grouped,next,names]);
+      if(key!==signature){channelNames=Object.assign(Object.create(null),names);rows=next;articles=window.NewsGroups.groupNews(next,{joinNearby:grouped});signature=key;showRows();}
       $('news-updated').textContent='Última actualización: '+formatters.t.format(new Date(data.updated_at))+' (hora local)';
       $('news-updated').hidden=false;updateRelative();
       state(articles.length?'':'Todavía no hay anuncios publicados.');
