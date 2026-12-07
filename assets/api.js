@@ -1,8 +1,11 @@
-/* Datos públicos y caché. Sin tokens, proxies ni credenciales. */
+/* Datos públicos y caché. Adaptador limitado para VODs; sin credenciales. */
 (() => {
   'use strict';
   const config = Object.freeze({
     slug: 'eskrotos',
+    kickChannelId: '30993522',
+    kickWeb: 'https://web.kick.com/api/v1',
+    vodService: 'https://eskrotos-contact.contacto-eskrotos.workers.dev/vods',
     kick: 'https://kick.com/api/v2',
     channelURL: 'https://kick.com/eskrotos',
     guildId: '1290842719702351922',
@@ -18,14 +21,17 @@
     if (typeof value !== 'string' || !value.trim()) return null;
     try { const u = new URL(value); return u.protocol === 'https:' && !u.username && !u.password ? u.href : null; } catch { return null; }
   }
-  async function json(url, timeout=9000) {
+  async function json(url, timeout=9000, signal) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeout);
+    const abort = () => controller.abort();
+    if(signal?.aborted)throw Error('Consulta cancelada');
+    signal?.addEventListener('abort',abort,{once:true});
+    const timer = setTimeout(abort, timeout);
     try {
       const r = await fetch(url, {method:'GET',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal});
       if (!r.ok) { const e = Error('HTTP '+r.status); e.status=r.status; throw e; }
       return await r.json();
-    } finally { clearTimeout(timer); }
+    } finally { clearTimeout(timer); signal?.removeEventListener('abort',abort); }
   }
   const endpoint = suffix => config.kick+'/channels/'+config.slug+suffix;
   const object = value => {if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('Respuesta inesperada'); return value;};
@@ -43,28 +49,45 @@
   };
   const truthy=v=>[true,1,'true','1'].includes(v);
   const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(v)?v:null;
-  function vodRestricted(v){
-    if(!v||typeof v!=='object')return true;
-    const states=[v.status,v.video?.status].filter(s=>typeof s==='string'&&s.trim());
-    if(states.some(s=>s.toLowerCase()!=='public'))return true;
-    return [v,v.video].filter(Boolean).some(x=>x.deleted_at||['is_private','is_pruned','is_subscriber_only','subscriber_only','sub_only','is_live'].some(k=>truthy(x[k])));
+  const vodEndpoint=()=>config.vodService;
+  function publicVod(v,now=Date.now()){
+    // The current API explicitly marks the recording public and identifies
+    // its channel. Never use the obsolete /api/v2 video.uuid as a link.
+    if(!v||!uuid(v.id)||String(v.channel?.id)!==config.kickChannelId||
+       String(v.channel?.slug||'').toLowerCase()!==config.slug||
+       v.status!=='public'||v.is_live!==false||v.deleted_at||
+       ['is_private','is_pruned','is_subscriber_only','subscriber_only','sub_only'].some(k=>truthy(v[k])))return false;
+    const start=parseDate(v.start_time);
+    if(!start||start.getTime()<now-7*86400000||start.getTime()>now)return false;
+    if(v.original_expires_at!=null){
+      const expires=parseDate(v.original_expires_at);
+      if(!expires||expires.getTime()<=now)return false;
+    }
+    return true;
   }
-  function publicVod(v){
-    // The public listing is metadata, not a promise of an available manifest.
-    // Require an explicitly public recording before requesting playback.
-    return !!(v?.video&&uuid(v.video.uuid)&&String(v.video.status||'').toLowerCase()==='public'&&!vodRestricted(v));
+  function filterVods(payload,now=Date.now()){
+    if(!Array.isArray(payload?.data))throw Error('Listado de VODs inválido');
+    const seen=new Set();
+    return payload.data.filter(v=>{
+      if(!publicVod(v,now)||typeof v.duration!=='number'||!Number.isFinite(v.duration)||v.duration<=0)return false;
+      const key=v.id.toLowerCase();if(seen.has(key))return false;seen.add(key);return true;
+    }).sort((a,b)=>parseDate(b.start_time).getTime()-parseDate(a.start_time).getTime());
   }
-  function filterVods(data,now=Date.now()){
-    if(!Array.isArray(data))throw Error('Listado de VODs inválido');
-    const cutoff=now-7*86400000,seen=new Set();
-    return data.filter(v=>{
-      if(!publicVod(v)||!Number.isFinite(Number(v.duration))||Number(v.duration)<=0)return false;
-      const date=parseDate(v.start_time)||parseDate(v.created_at)||parseDate(v.video.created_at);
-      if(!date||date.getTime()<cutoff||date.getTime()>now||seen.has(v.video.uuid.toLowerCase()))return false;
-      seen.add(v.video.uuid.toLowerCase());return true;
-    }).sort((a,b)=>(parseDate(b.start_time)||parseDate(b.created_at)||parseDate(b.video.created_at)).getTime()-(parseDate(a.start_time)||parseDate(a.created_at)||parseDate(a.video.created_at)).getTime());
+  const vods=async()=>filterVods(await json(vodEndpoint()));
+  async function vodSources(vod,signal){
+    if(!publicVod(vod)||signal?.aborted)return [];
+    // The list has an empty recording_url. Request the current detail
+    // only when the user selects a public recording, without session cookies.
+    const payload=await json(vodEndpoint()+'/'+encodeURIComponent(vod.id),9000,signal);
+    const detail=payload?.data;
+    if(signal?.aborted||!publicVod(detail)||detail.id.toLowerCase()!==vod.id.toLowerCase())return [];
+    const url=https(detail.recording_url);
+    if(!url)return [];
+    const u=new URL(url);
+    // Use the returned public recording manifest as-is, not inferred CDN paths.
+    if(u.origin!=='https://stream.kick.com'||mediaType(url)!=='hls')return [];
+    return [{url,mode:'native'},{url,mode:'hlsjs'}];
   }
-  const vods = async () => filterVods(await json(endpoint('/videos')));
   const rankings = async () => object(await json(endpoint('/leaderboards')));
   function enabled(value){return value!==false&&value!==0&&value!=='0'&&value!=='false';}
   function rank(data,key) {
@@ -151,13 +174,18 @@
     return result;
   }
   function vodURL(vod){
-    return publicVod(vod)?config.channelURL+'/videos/'+encodeURIComponent(vod.video.uuid):null;
+    return publicVod(vod)?config.channelURL+'/videos/'+encodeURIComponent(vod.id):null;
   }
-  function vodCategoryArt(vod){
-    // The generic channel thumbnail is not a frame from the VOD.
-    // Use only the actual category artwork; never manufacture media URLs.
-    return https(vod?.categories?.[0]?.banner?.url);
+  function vodThumbnail(vod){
+    return publicVod(vod)?config.kickWeb+'/videos/'+encodeURIComponent(vod.id)+'/thumbnail.jpeg':null;
+  }
+  function vodThumbnailFallback(vod){
+    if(!publicVod(vod))return null;
+    const url=https(vod.thumbnail?.src);if(!url)return null;
+    const u=new URL(url);
+    const expected='/api/v1/videos/'+vod.id+'/thumbnails/';
+    return u.origin==='https://web.kick.com'&&u.pathname.startsWith(expected)&&/^\d+\.jpeg$/i.test(u.pathname.slice(expected.length))?url:null;
   }
   function shuffle(items){const copy=items.slice();for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];}return copy;}
-  window.EskroData=Object.freeze({config,https,json,channel,clips,vods,rankings,rank,avatar,discord,discordIcon,parseDate,clipSources,vodURL,vodCategoryArt,shuffle});
+  window.EskroData=Object.freeze({config,https,json,channel,clips,vods,rankings,rank,avatar,discord,discordIcon,parseDate,clipSources,vodURL,vodThumbnail,vodThumbnailFallback,vodSources,shuffle});
 })();

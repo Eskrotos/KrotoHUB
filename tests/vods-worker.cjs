@@ -1,0 +1,52 @@
+/* Run from repository root: node tests/vods-worker.cjs */
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const fixture={"data":[{"id":"01a24dfe-9278-7912-9f95-0a3e6f3481e6","start_time":"2026-12-07T00:54:19Z","original_expires_at":"2026-12-14T00:54:19Z","duration":9498,"viewer_count":197,"category":{"name":"Just Chatting"},"title":"UN día me voy y se pudre todo | Domingo de HARDCORE con desinformación de por medio🧉","channel":{"id":30993522,"slug":"eskrotos","username":"Eskrotos"},"status":"public","is_live":false,"recording_url":"","thumbnail":{"src":"https://web.kick.com/api/v1/videos/01a24dfe-9278-7912-9f95-0a3e6f3481e6/thumbnails/9391000.jpeg?cwt=TEST_ONLY"}},{"id":"01a24da2-7088-7187-bf76-e6a3776f2d44","start_time":"2026-12-06T23:13:41Z","original_expires_at":"2026-12-13T23:13:41Z","duration":5676,"viewer_count":197,"category":{"name":"Just Chatting"},"title":"UN día me voy y se pudre todo | Domingo de HARDCORE con desinformación de por medio🧉","channel":{"id":30993522,"slug":"eskrotos","username":"Eskrotos"},"status":"public","is_live":false,"recording_url":"","thumbnail":{"src":"https://web.kick.com/api/v1/videos/01a24da2-7088-7187-bf76-e6a3776f2d44/thumbnails/9391000.jpeg?cwt=TEST_ONLY"}},{"id":"01a24d5d-1a88-7743-ba49-1cedcdab3518","start_time":"2026-12-06T21:57:57Z","original_expires_at":"2026-12-13T21:57:57Z","duration":4482,"viewer_count":164,"category":{"name":"Just Chatting"},"title":"UN día me voy y se pudre todo | Domingo de HARDCORE con desinformación de por medio🧉","channel":{"id":30993522,"slug":"eskrotos","username":"Eskrotos"},"status":"public","is_live":false,"recording_url":"","thumbnail":{"src":"https://web.kick.com/api/v1/videos/01a24d5d-1a88-7743-ba49-1cedcdab3518/thumbnails/9391000.jpeg?cwt=TEST_ONLY"}},{"id":"01a242ed-0f90-7561-a64f-6e55df45d930","start_time":"2026-12-04T21:19:22Z","original_expires_at":"2026-12-11T21:19:22Z","duration":18782,"viewer_count":199,"category":{"name":"Tibia"},"title":"VIERNES CON V DE GOLF IT CON UNOS SERES EXTRAVAGANTES🧉","channel":{"id":30993522,"slug":"eskrotos","username":"Eskrotos"},"status":"public","is_live":false,"recording_url":"","thumbnail":{"src":"https://web.kick.com/api/v1/videos/01a242ed-0f90-7561-a64f-6e55df45d930/thumbnails/9391000.jpeg?cwt=TEST_ONLY"}},{"id":"01a23df1-edf8-77ba-8a26-d0a093c00045","start_time":"2026-12-03T22:06:35Z","original_expires_at":"2026-12-10T22:06:35Z","duration":18493,"viewer_count":185,"category":{"name":"Tibia"},"title":"FELIZ JUEVES | Extraño a Cuero ¿QUÉ SALE HOY?🧉","channel":{"id":30993522,"slug":"eskrotos","username":"Eskrotos"},"status":"public","is_live":false,"recording_url":"","thumbnail":{"src":"https://web.kick.com/api/v1/videos/01a23df1-edf8-77ba-8a26-d0a093c00045/thumbnails/9391000.jpeg?cwt=TEST_ONLY"}},{"id":"01a238a3-64d0-7b42-852f-97d345b6cc99","start_time":"2026-12-02T21:22:42Z","original_expires_at":"2026-12-09T21:22:42Z","duration":19863,"viewer_count":231,"category":{"name":"Team Fortress 2"},"title":"Miércoles con M de AAAAAAAAAAAAA🧉","channel":{"id":30993522,"slug":"eskrotos","username":"Eskrotos"},"status":"public","is_live":false,"recording_url":"","thumbnail":{"src":"https://web.kick.com/api/v1/videos/01a238a3-64d0-7b42-852f-97d345b6cc99/thumbnails/9391000.jpeg?cwt=TEST_ONLY"}},{"id":"01a233b1-cca0-7f38-bb30-2becc36980ef","start_time":"2026-12-01T22:20:20Z","original_expires_at":"2026-12-08T22:20:20Z","duration":18291,"viewer_count":205,"category":{"name":"Grand Theft Auto: San Andreas"},"title":"A CAZAR MISTERIOS | GTA San Andreas MISTERIX CHAOS MOD🧉","channel":{"id":30993522,"slug":"eskrotos","username":"Eskrotos"},"status":"public","is_live":false,"recording_url":"","thumbnail":{"src":"https://web.kick.com/api/v1/videos/01a233b1-cca0-7f38-bb30-2becc36980ef/thumbnails/9391000.jpeg?cwt=TEST_ONLY"}},{"id":"01a22e8b-3dd8-7266-93d5-47b482b23e12","start_time":"2026-11-30T22:20:07Z","original_expires_at":"2026-12-07T22:20:07Z","duration":20320,"viewer_count":206,"category":{"name":"Tibia"},"title":"VOLVE INVIERNO, YA NO SOPORTO ESTO | LUNES DE... Nada🧉","channel":{"id":30993522,"slug":"eskrotos","username":"Eskrotos"},"status":"public","is_live":false,"recording_url":"","thumbnail":{"src":"https://web.kick.com/api/v1/videos/01a22e8b-3dd8-7266-93d5-47b482b23e12/thumbnails/9391000.jpeg?cwt=TEST_ONLY"}}],"message":"Success"};
+const friday=fixture.data[3],manifest='https://stream.kick.com/test/media/hls/master.m3u8';
+class MockDate extends Date{static now(){return Date.parse('2026-12-07T14:24:00Z')}}
+let mode='ok',detail={...friday,recording_url:manifest},calls=[],stored=null,limited=false;
+const upstream=async(url,options)=>{
+  calls.push({url,options});
+  if(mode==='deny')return new Response('',{status:403});
+  if(mode==='rate')return new Response('',{status:429});
+  return new Response(JSON.stringify(url.endsWith('/videos')?fixture:{data:detail}),{status:200});
+};
+const caches={default:{match:async()=>stored?.clone(),put:async(key,value)=>{stored=value.clone()}}};
+const env={VODS_LIMITER:{limit:async()=>({success:!limited})}};
+const source=fs.readFileSync('serverless/vods-worker.js','utf8').replace('export async function handleVods','async function handleVods');
+const handle=new Function('fetch','caches','Date',source+'\nreturn handleVods;')(upstream,caches,MockDate);
+const req=(path,origin='https://thenestorhd.github.io',method='GET')=>new Request('https://worker.example'+path,{method,headers:{Origin:origin}});
+(async()=>{
+  const list=await handle(req('/vods'),env);
+  assert.equal(list.status,200);
+  assert.equal(list.headers.get('Access-Control-Allow-Origin'),'https://thenestorhd.github.io');
+  assert.equal((await list.json()).data.length,8);
+  const cached=await handle(req('/vods','https://eskrotos.github.io'),env);
+  assert.equal(cached.status,200);
+  assert.equal(cached.headers.get('Access-Control-Allow-Origin'),'https://eskrotos.github.io');
+  assert.equal(calls.length,1);
+  const selected=await handle(req('/vods/'+friday.id),env);
+  assert.equal((await selected.json()).data.recording_url,manifest);
+  assert.equal(calls.length,2);
+  assert.equal(calls[1].options.redirect,'manual');
+  assert.deepEqual(calls[1].options.headers,{Accept:'application/json'});
+  detail={...detail,status:'private'};
+  assert.equal((await handle(req('/vods/'+friday.id),env)).status,404);
+  detail={...detail,status:'public',id:fixture.data[0].id};
+  assert.equal((await handle(req('/vods/'+friday.id),env)).status,404);
+  const before=calls.length;
+  assert.equal((await handle(req('/vods','https://unknown.example'),env)).status,403);
+  assert.equal((await handle(req('/vods?url=https://unknown.example'),env)).status,400);
+  assert.equal((await handle(req('/vods/invalid'),env)).status,400);
+  assert.equal((await handle(req('/vods',undefined,'POST'),env)).status,405);
+  assert.equal((await handle(req('/vods',undefined,'OPTIONS'),env)).status,204);
+  assert.equal((await handle(req('/vods'),{...env,VODS_ENABLED:'false'})).status,503);
+  assert.equal(calls.length,before);
+  limited=true;
+  assert.equal((await handle(req('/vods/'+friday.id),env)).status,429);
+  limited=false;mode='deny';
+  const denial=await handle(req('/vods/'+friday.id),env);
+  assert.equal(denial.status,502);assert.equal((await denial.json()).code,'KICK_ACCESS_DENIED');
+  mode='rate';assert.equal((await handle(req('/vods/'+friday.id),env)).status,429);
+  console.log('VOD adapter regression OK');
+})().catch(e=>{console.error(e);process.exitCode=1;});
