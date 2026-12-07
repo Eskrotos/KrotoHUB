@@ -11,9 +11,9 @@
   <link rel="stylesheet" href="./assets/player-fit.css?v=1">
   <link rel="stylesheet" href="./assets/live-chat.css?v=1">
   <script>document.documentElement.classList.add('js','loading');window.setTimeout(()=>document.documentElement.classList.remove('loading','revealing'),3000);</script>
-  <script defer src="./assets/api.js?v=3"></script>
+  <script defer src="./assets/api.js?v=4"></script>
   <script defer src="./assets/navigation.js?v=1"></script>
-  <script defer src="./assets/site.js?v=5"></script>
+  <script defer src="./assets/site.js?v=6"></script>
 </head>
 <body>
   <div id="welcome" role="status" aria-live="polite"><div class="welcome-content"><div class="welcome-title">ESKROTOS</div><div class="eyebrow">Bienvenido</div><div class="welcome-bar"></div><p class="muted small">Preparando el contenido…</p></div></div>
@@ -72,8 +72,8 @@
       <p class="section-status" id="clips-status" role="status"></p>
     </section>
     <section class="section" id="vods" aria-labelledby="vods-title">
-      <div class="section-head"><div><div class="paper-section-label"><span class="edition-mark">03</span><span>Hemeroteca</span></div><h2 id="vods-title">Emisiones anteriores</h2><p class="muted small">VODs públicos de los últimos 7 días. Seleccioná una emisión para verla en Kick.</p></div><a class="button" href="https://kick.com/eskrotos/videos" target="_blank" rel="noopener noreferrer">Ver en Kick ↗</a></div>
-      <div class="vod-list" id="vods-list"><p class="state-message">Cargando emisiones…</p></div>
+      <div class="section-head"><div><div class="paper-section-label"><span class="edition-mark">03</span><span>Hemeroteca</span></div><h2 id="vods-title">Emisiones anteriores</h2><p class="muted small">VODs públicos disponibles de los últimos 7 días.</p></div><a class="button" href="https://kick.com/eskrotos/videos" target="_blank" rel="noopener noreferrer">Ver en Kick ↗</a></div>
+      <div class="media-grid" id="vods-list"><p class="state-message">Cargando emisiones…</p></div>
       <p class="section-status" id="vods-status" role="status"></p>
     </section>
     <section class="section" id="videos" aria-labelledby="videos-title">
