@@ -69,3 +69,16 @@ Se consultan hasta 12 IDs de canales mencionados para conocer sus nombres, nunca
 Se publica el último conjunto de hasta 100 mensajes y hasta 50 fijados, con deduplicación y orden cronológico. Para resolver respuestas a noticias antiguas se recuperan hasta 32 mensajes de contexto del mismo canal, con un máximo de 8 consultas adicionales de IDs concretos por actualización. Nunca se consultan otros canales ni se publican mensajes reenviados de otros canales como contexto. La agrupación sólo puede realizarse con el historial disponible en esa instantánea. No es un archivo histórico completo. El caché interno dura 60 s y el navegador consulta cada minuto cuando la pestaña está visible; la caché y el rate limiter de Cloudflare son por ubicación y aproximados, no globales. No se almacenan mensajes en GitHub ni se envía al cliente la respuesta cruda de Discord. Ante fallo de actualización, el frontend oculta los datos previos. Cambiar NEWS_ENABLED a false o retirar el token deshabilita las consultas. La información que ya se publicó podría haber sido copiada por visitantes: revisar el canal antes de activar.
 
 Referencias: https://docs.discord.com/developers/resources/message y https://docs.discord.com/developers/reference .
+
+
+## VODs: adaptador de metadatos públicos
+
+La API web de Kick no habilita CORS para GitHub Pages. El Worker consulta exclusivamente el listado público de Eskrotos (canal 30993522) y el detalle por UUID. GET /vods devuelve los últimos siete días con caché interno de 120 segundos; GET /vods/{uuid} comprueba nuevamente el estado público y devuelve el detalle sin almacenar el manifiesto.
+
+Las dos rutas aceptan los orígenes https://thenestorhd.github.io y https://eskrotos.github.io. No se amplían los orígenes de /contact ni /news, no se añaden secretos y se conservan los bindings existentes. Wrangler instala VODS_LIMITER. El límite es aproximado por ubicación; se aplica a las peticiones que consultan a Kick. VODS_ENABLED=false permite desactivar únicamente los VODs.
+
+No se retransmiten videos o miniaturas, no se admiten URLs o canales arbitrarios y no se envían cookies ni autorización. El navegador carga el contenido audiovisual directamente de Kick. Si el servidor rechaza las consultas públicas o el CDN no permite reproducir desde otro origen, respetar ese rechazo y usar el enlace oficial.
+
+Probar después de desplegar el Worker actualizado: abrir el sitio de desarrollo, revisar GET /vods, y pulsar un VOD. Debe aparecer GET /vods/{uuid} seguido de las peticiones HLS a stream.kick.com. Si falla el Worker, revisar el código de error (KICK_ACCESS_DENIED, KICK_RATE_LIMIT, VODS_FORMAT, VODS_IO, etc.). No compartir tokens. Las pruebas simuladas no garantizan acceso desde Cloudflare ni reproducción real.
+
+Pruebas: node tests/vod-current-api.cjs y node tests/vods-worker.cjs.
