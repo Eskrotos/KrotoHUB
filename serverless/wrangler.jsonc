@@ -29,6 +29,14 @@
         "limit": 3,
         "period": 60
       }
+    },
+    {
+      "name": "VODS_LIMITER",
+      "namespace_id": "260304",
+      "simple": {
+        "limit": 20,
+        "period": 60
+      }
     }
   ],
   "workers_dev": true,

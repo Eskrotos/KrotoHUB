@@ -187,7 +187,7 @@ const friday=fixture.data[3],manifest='https://stream.kick.com/test/media/hls/ma
 let detail={...friday,recording_url:manifest},calls=[],now=Date.parse('2026-12-07T14:24:00Z');
 class MockDate extends Date{static now(){return now}}
 const window={};
-const fetch=async(url,opts)=>{calls.push({url,method:opts.method,credentials:opts.credentials});return{ok:true,json:async()=>url.endsWith('/videos')?fixture:{data:detail}}};
+const fetch=async(url,opts)=>{calls.push({url,method:opts.method,credentials:opts.credentials});return{ok:true,json:async()=>url.endsWith('/vods')?fixture:{data:detail}}};
 new Function('window','Date','fetch',fs.readFileSync('assets/api.js','utf8'))(window,MockDate,fetch);
 const D=window.EskroData;
 (async()=>{
@@ -197,7 +197,7 @@ const D=window.EskroData;
   assert.equal(D.vodThumbnail(friday),'https://web.kick.com/api/v1/videos/'+friday.id+'/thumbnail.jpeg');
   assert(D.vodThumbnailFallback(friday));
   assert.deepEqual(await D.vodSources(friday),[{url:manifest,mode:'native'},{url:manifest,mode:'hlsjs'}]);
-  assert.equal(calls[1].url,'https://web.kick.com/api/v1/channels/30993522/videos/'+friday.id);
+  assert.equal(calls[1].url,'https://eskrotos-contact.contacto-eskrotos.workers.dev/vods/'+friday.id);
   assert(calls.every(c=>c.method==='GET'&&c.credentials==='omit'));
   for(const patch of [{status:'subscriber_only'},{is_live:true},{channel:{id:123,slug:'other'}},{id:fixture.data[0].id},{recording_url:''},{recording_url:'https://example.invalid/master.m3u8'},{original_expires_at:'2026-12-01T00:00:00Z'}]){
     detail={...friday,recording_url:manifest,...patch};assert.deepEqual(await D.vodSources(friday),[]);

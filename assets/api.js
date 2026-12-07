@@ -1,10 +1,11 @@
-/* Datos públicos y caché. Sin tokens, proxies ni credenciales. */
+/* Datos públicos y caché. Adaptador limitado para VODs; sin credenciales. */
 (() => {
   'use strict';
   const config = Object.freeze({
     slug: 'eskrotos',
     kickChannelId: '30993522',
     kickWeb: 'https://web.kick.com/api/v1',
+    vodService: 'https://eskrotos-contact.contacto-eskrotos.workers.dev/vods',
     kick: 'https://kick.com/api/v2',
     channelURL: 'https://kick.com/eskrotos',
     guildId: '1290842719702351922',
@@ -48,7 +49,7 @@
   };
   const truthy=v=>[true,1,'true','1'].includes(v);
   const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(v)?v:null;
-  const vodEndpoint=()=>config.kickWeb+'/channels/'+encodeURIComponent(config.kickChannelId)+'/videos';
+  const vodEndpoint=()=>config.vodService;
   function publicVod(v,now=Date.now()){
     // The current API explicitly marks the recording public and identifies
     // its channel. Never use the obsolete /api/v2 video.uuid as a link.
